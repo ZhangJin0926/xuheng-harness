@@ -1,0 +1,99 @@
+{
+  "snapshot": "own-source-only local staging",
+  "source_archive_name": "07_项目源代码_v2.zip",
+  "source_archive_bytes": 74409,
+  "source_archive_sha256": "f8e37d851ee52242c8cff8e2f14ece05d97f05c146fa89b2a55854a8abced6d1",
+  "source_archive_included": false,
+  "source_file_count": 11,
+  "included_files": [
+    {
+      "path": "CONTEST_README.md",
+      "bytes": 2923,
+      "sha256": "b50aa80b2c7b48a6ba4419f3398982404d40196b7e04d17d81cc26758c2852e6",
+      "provenance": "project-authored file from exact verified contest source v2; byte-identical copy",
+      "matches_bundled_official_file": false
+    },
+    {
+      "path": "contest_submission.py",
+      "bytes": 10254,
+      "sha256": "e9378adc0ffeb67aee387bf6e0fa80e01064503fa8de1820a4d0f9d3388bc75b",
+      "provenance": "project-authored file from exact verified contest source v2; byte-identical copy",
+      "matches_bundled_official_file": false
+    },
+    {
+      "path": "Dockerfile.contest",
+      "bytes": 1015,
+      "sha256": "1405d90c2c7686142cc7911ddda2be33c0804dc5c28fcd71dbbaac83d43ec270",
+      "provenance": "project-authored file from exact verified contest source v2; byte-identical copy",
+      "matches_bundled_official_file": false
+    },
+    {
+      "path": "Dockerfile.contest.dockerignore",
+      "bytes": 682,
+      "sha256": "f3e59766f60c36f5e84a49aba530e2d5d3687b9c83c747baafc415a2063e601f",
+      "provenance": "project-authored file from exact verified contest source v2; byte-identical copy",
+      "matches_bundled_official_file": false
+    },
+    {
+      "path": "requirements-contest.txt",
+      "bytes": 14,
+      "sha256": "e77e7045d01a9431264f9262c6b199d8e7988c139276a5266a3cf689588ad66e",
+      "provenance": "generic NumPy dependency version pin",
+      "matches_bundled_official_file": true
+    },
+    {
+      "path": "src/evo_engine/__init__.py",
+      "bytes": 109,
+      "sha256": "fe7359322384b314c50af6dfcc88e8301f0092a8f830636d1235c8ff48dab4f2",
+      "provenance": "project-authored file from exact verified contest source v2; byte-identical copy",
+      "matches_bundled_official_file": false
+    },
+    {
+      "path": "src/evo_engine/contest_model.py",
+      "bytes": 2772,
+      "sha256": "47b8896db853aa957ad92fe1a1fc59489c175766c5cb4e8cb4385e597c4955b6",
+      "provenance": "project-authored file from exact verified contest source v2; byte-identical copy",
+      "matches_bundled_official_file": false
+    },
+    {
+      "path": "tools/analyze_contest_drift.py",
+      "bytes": 3945,
+      "sha256": "79389e53242045ab8745f605b9f8cb527128c83d8424fca5a11e1da077673842",
+      "provenance": "project-authored file from exact verified contest source v2; byte-identical copy",
+      "matches_bundled_official_file": false
+    },
+    {
+      "path": "tools/check_contest_container.ps1",
+      "bytes": 4474,
+      "sha256": "30c94372b94641743a141519ebff312e5dc066068bccde1334a2c67b0c8b33e9",
+      "provenance": "project-authored file from exact verified contest source v2; byte-identical copy",
+      "matches_bundled_official_file": false
+    },
+    {
+      "path": "tools/check_contest_training_in_container.ps1",
+      "bytes": 3619,
+      "sha256": "67164ebbdc115b77ea49372f1bb8e79a7ed196d6c29a942fa9d51d567c84d83d",
+      "provenance": "project-authored file from exact verified contest source v2; byte-identical copy",
+      "matches_bundled_official_file": false
+    },
+    {
+      "path": "tools/verify_contest_sdk.py",
+      "bytes": 25061,
+      "sha256": "71d305985de32943cb984f29c2e7fe9f0157988926be8e5d80fc777c727e6106",
+      "provenance": "project-authored file from exact verified contest source v2; byte-identical copy",
+      "matches_bundled_official_file": false
+    }
+  ],
+  "excluded_prefixes": [
+    "contest_baselines/",
+    "vendor/"
+  ],
+  "official_template_included": false,
+  "data_models_credentials_or_run_logs_included": false,
+  "scope_note": "Whole-file hash comparison excludes official source files. The generic one-line NumPy version pin is identical upstream and retained as dependency configuration. This is a provenance record, not an independent legal authorship determination.",
+  "new_repository_files": [
+    "README.md",
+    ".gitignore",
+    "SOURCE_PROVENANCE.json"
+  ]
+}
