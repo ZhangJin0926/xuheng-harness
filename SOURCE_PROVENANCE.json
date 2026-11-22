@@ -132,7 +132,7 @@
     "tools/check_contest_container.ps1": "ed8306605910e8346128e7012adb51fdf3f90e34ba72e22411d6342950152ccc",
     "tools/rebuild_from_official.py": "fd4caf348c4e2186355090e00a01a409b40df99d09e7c424c1b614c74f000a9a",
     "tools/verify_contest_sdk.py": "bd8d664bf68202c26a54ce312d1d77c983fbf92d72f1342189b4baa0e6a32ba6",
-    "RECONSTRUCTION_CHECK.json": "11db00be1b4ce4a7e7d8979ec70a862b0f30bcbfeac8990d91e732108157ad3f"
+    "RECONSTRUCTION_CHECK.json": "16935f636d47ca2fa17e7e7d73300d20fe2848b4b19897336728d49da94735b8"
   },
   "official_full_source_included": false,
   "data_weights_logs_or_credentials_included": false,
