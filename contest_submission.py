@@ -8,13 +8,26 @@ from pathlib import Path
 from tempfile import mkdtemp
 
 from contest_harness import HarnessError
-from evo_engine.contest_model import predict_inputs, train_candidate
+from evo_engine.contest_model import predict_inputs, train_candidate, validation_risk
 
 TASKS = ("classification", "regression")
 WORKSPACE_ROOT = Path("/workspace")
 PREDICT_ARGV = ["python3", "/app/harness.py", "predict"]
 ARTIFACT_LIMIT = 64 * 1024 * 1024
-PROFILES = {"balanced": 1.0, "conservative": 0.5}
+RECIPES = (
+    (1, 1.0), (1, 0.5), (2, 0.5), (1, 0.25), (2, 0.25),
+    (2, 1.0), (1, 0.125), (3, 0.5), (2, 0.125), (3, 0.25),
+    (6, 0.5), (2, 1.0), (1, 1.0), (6, 0.5),
+)
+STANDARD_RECIPES = range(10)
+PREFERRED_RECIPES = {"A": 13, "B": 11, "C": 12}
+OBJECTIVES = {10: "sensor_gain", 11: "phase_balanced", 12: "near_aware", 13: "common_gain_js030"}
+OBJECTIVE_CHANGES = {
+    "sensor_gain": " Mixed original training rows with a common gain on absolute sensor responses.",
+    "common_gain_js030": " Paired raw and gain-shifted sensor rows with a 0.3 Jensen-Shannon consistency penalty.",
+    "phase_balanced": " Reweighted the three lifetime ranges in the training data.",
+    "near_aware": " Upweighted training rows at or below 30 cycles, especially overestimates.",
+}
 # The metric and unit are specific to the released model family.
 CONTRACTS = {
     "A": ("classification", "macro_f1", "higher", 0.001),
@@ -57,11 +70,32 @@ def _metric(summary, name):
     return None
 
 
+def _check_nasa(risk, parent_summary, candidate_summary):
+    """Use the host's paired C penalty when both scores are comparable."""
+    parent = _metric(parent_summary, "nasa_score")
+    candidate = _metric(candidate_summary, "nasa_score")
+    measured = parent is not None and candidate is not None and min(parent, candidate) >= 0
+    nasa = {"evaluated": measured}
+    if measured:
+        passes = candidate <= parent or (parent > 0 and (candidate - parent) / parent <= 0.10)
+        nasa.update(parent=parent, candidate=candidate, passes=passes)
+        if not passes:
+            risk.update(passes=False, guard="nasa_penalty")
+    risk["nasa"] = nasa
+
+
 def _response(text):
     text = text.strip()
+    if text.startswith("<think>"):
+        _, separator, text = text.partition("</think>")
+        if not separator:
+            return {}
+        text = text.strip()
     if text.startswith("```") and text.endswith("```"):
         _, _, body = text.partition("\n")
         text = body[:-3].strip()
+    if text in ("candidate", "parent"):
+        return {"selection": text}
     try:
         result = json.loads(text)
     except (json.JSONDecodeError, RecursionError):
@@ -69,44 +103,73 @@ def _response(text):
     if not isinstance(result, dict):
         return {}
     selection = result.get("selection")
-    profile = result.get("next_profile")
     reason = result.get("reason")
-    if (
-        selection not in ("candidate", "parent")
-        or profile not in ("balanced", "conservative")
-        or not isinstance(reason, str)
-        or not reason.strip()
-    ):
+    if selection not in ("candidate", "parent"):
         return {}
-    return {"selection": selection, "next_profile": profile, "reason": reason.strip()[:300]}
+    return {"selection": selection, "reason": reason.strip()[:160] if isinstance(reason, str) else ""}
 
 
-def _read_profile(state, dataset_key, round_index):
+def _read_attempts(state, dataset_key, round_index):
     file = state / "policy.json"
     if not file.is_file() or file.stat().st_size > 4096:
-        return "balanced"
+        return []
     try:
         prior = json.loads(file.read_text(encoding="utf-8"))
     except (UnicodeError, json.JSONDecodeError, RecursionError):
-        return "balanced"
+        return []
     if (
         isinstance(prior, dict)
         and prior.get("dataset_key") == dataset_key
         and prior.get("round_index") == round_index - 1
-        and prior.get("next_profile") in ("balanced", "conservative")
     ):
-        return prior["next_profile"]
-    return "balanced"
+        attempts = prior.get("attempts")
+        if isinstance(attempts, list):
+            return [attempt for attempt in attempts[-10:] if (
+                isinstance(attempt, dict) and isinstance(attempt.get("context"), str)
+                and len(attempt["context"]) == 64 and type(attempt.get("recipe")) is int
+                and 0 <= attempt["recipe"] < len(RECIPES)
+            )]
+    return []
+
+
+def _experiment_context(parent_digest, train_path, validation_path):
+    fingerprints = [parent_digest]
+    for path in (train_path, validation_path):
+        with path.open("rb") as stream:
+            fingerprints.append(hashlib.file_digest(stream, "sha256").hexdigest())
+    experiment = hashlib.sha256(" ".join(fingerprints).encode("ascii")).hexdigest()
+    projection = hashlib.sha256(" ".join(fingerprints[1:]).encode("ascii")).hexdigest()
+    return experiment, projection
+
+
+def _preferred_tried(history, attempts, recipe, projection):
+    return any(item.get("recipe") == recipe and item.get("projection_context") == projection
+               for item in attempts) or any(
+        isinstance(config := entry.get("configuration"), dict)
+        and config.get("recipe") == recipe and config.get("projection_context") == projection
+        for entry in history
+    )
+
+
+def _tested_recipes(history, attempts, context):
+    tested = {item["recipe"] for item in attempts if item["context"] == context}
+    for entry in history:
+        config = entry.get("configuration")
+        if isinstance(config, dict) and config.get("experiment_context") == context:
+            recipe = config.get("recipe")
+            if type(recipe) is int and 0 <= recipe < len(RECIPES):
+                tested.add(recipe)
+    return tested
 
 
 def _history_context(history):
     """Include recent measured decisions without embedding whole records."""
-    fields = ("metric", "parent_value", "candidate_value", "selection", "learning_rate", "profile")
+    fields = ("parent_value", "candidate_value", "selection", "recipe")
     records = []
     for entry in history[-3:]:
         config = entry.get("configuration")
         abridged = {key: config.get(key) for key in fields} if isinstance(config, dict) else {}
-        records.append({"id": entry["id"], "round": entry.get("round_index"), "experiment": abridged})
+        records.append({"round": entry.get("round_index"), **abridged})
     return records
 
 
@@ -117,29 +180,29 @@ def _decision_message(summary):
             "content": (
                 "You are the experiment reviewer for a CPU industrial model. "
                 "Use current platform validation measurements and prior experiments. "
-                "Choose the new candidate only when it strictly improves the primary metric. "
-                "If either measure is absent, keep the parent. "
-                "Suggest balanced (current base learning rate) or conservative (one half) "
-                "for the next round. Return only a JSON object with string fields selection "
-                "(candidate or parent), reason, and next_profile (balanced or conservative)."
+                "Select the candidate only if the same-stage primary metric improves and risk passes. "
+                "Keep the parent when either measure is missing. Return JSON only, "
+                '{"selection":"candidate"} or {"selection":"parent"}. A short reason is optional.'
             ),
         },
         {"role": "user", "content": json.dumps(summary, ensure_ascii=False, allow_nan=False)},
     ]
 
 
-def _select(advice, parent, candidate, direction):
+def _select(advice, parent, candidate, direction, risk):
     if parent is None or candidate is None:
         return "parent", "Kept the parent because the platform did not supply both comparable metrics."
     if not advice:
         return "parent", "Kept the parent because the model reply did not match the decision schema."
     improvement = candidate - parent if direction == "higher" else parent - candidate
-    reason = advice["reason"]
-    if advice["selection"] == "parent":
-        return "parent", f"Kept the parent as recommended by the model. {reason}"
     if improvement <= 1e-9:
-        return "parent", f"Rejected the suggested candidate because the primary metric did not improve. {reason}"
-    return "candidate", f"Accepted the model's suggested candidate after checking the measured improvement. {reason}"
+        return "parent", "Kept the parent because the same-stage primary metric did not improve."
+    if not risk["passes"]:
+        return "parent", f"Kept the parent because the validation risk guard failed: {risk['guard']}."
+    suffix = f" {advice['reason']}" if advice.get("reason") else ""
+    if advice["selection"] == "parent":
+        return "parent", "Kept the parent as recommended by the model." + suffix
+    return "candidate", "Accepted the model's choice after checking the primary metric and risk guard." + suffix
 
 
 def train(rnd):
@@ -154,13 +217,27 @@ def train(rnd):
     history = rnd.history()
     work = Path(mkdtemp(prefix=f"xuheng-{rnd.dataset_key}-{rnd.round_index}-", dir=WORKSPACE_ROOT))
     state = rnd.state_workspace(work / "state")
-    profile = _read_profile(state, rnd.dataset_key, rnd.round_index)
-    learning_rate = base_lr * PROFILES[profile]
+    train_path = Path(rnd.data.train_path)
+    validation_path = Path(rnd.data.validation_path)
+    context, projection = _experiment_context(parent_digest, train_path, validation_path)
+    attempts = _read_attempts(state, rnd.dataset_key, rnd.round_index)
+    preferred = PREFERRED_RECIPES[rnd.dataset_key]
+    if not _preferred_tried(history, attempts, preferred, projection):
+        recipe = preferred
+    elif rnd.dataset_key == "B":
+        recipe = 0
+    else:
+        tested = _tested_recipes(history, attempts, context)
+        recipe = next((index for index in STANDARD_RECIPES if index not in tested), STANDARD_RECIPES[-1])
+    epochs, factor = RECIPES[recipe]
+    learning_rate = base_lr * factor
+    objective = OBJECTIVES.get(recipe, "baseline")
     candidate_dir = work / "candidate"
     report = train_candidate(
-        rnd.dataset_key, Path(rnd.data.train_path), Path(rnd.data.validation_path),
-        parent, candidate_dir, epochs=1, learning_rate=learning_rate,
+        rnd.dataset_key, train_path, validation_path,
+        parent, candidate_dir, epochs=epochs, learning_rate=learning_rate,
         stage_id=rnd.stage_id or f"round-{rnd.round_index}",
+        objective=objective,
     )
     if report["parent_checkpoint_sha256"] != parent_digest or report["final_steps"] <= report["initial_steps"]:
         raise HarnessError("CONTINUATION_NOT_VERIFIED")
@@ -168,40 +245,67 @@ def train(rnd):
     if artifact_bytes > ARTIFACT_LIMIT:
         raise HarnessError("ARTIFACT_TOO_LARGE")
 
-    hypothesis = f"A one-epoch update could improve {metric} with {profile} learning rate."
-    change = f"Continued Adam from the supplied parent for one epoch at learning rate {learning_rate}."
+    risk = validation_risk(rnd.dataset_key, validation_path, parent, candidate_dir / "checkpoint.npz")
+    hypothesis = f"Recipe {recipe + 1} could improve {metric} without increasing the measured risk."
+    change = f"Continued Adam from the supplied parent for {epochs} epoch(s) at learning rate {learning_rate}."
+    change += OBJECTIVE_CHANGES.get(objective, "")
     configuration = {
         "dataset": rnd.dataset_key, "round": rnd.round_index, "metric": metric,
-        "profile": profile, "learning_rate": learning_rate, "epochs": 1,
+        "recipe": recipe, "experiment_context": context, "learning_rate": learning_rate, "epochs": epochs,
+        "objective": objective, "projection_context": projection,
+        "validation_risk": risk,
         "parent_checkpoint_sha256": parent_digest, "candidate_checkpoint_sha256": report["checkpoint_sha256"],
         "initial_steps": report["initial_steps"], "final_steps": report["final_steps"],
         "training_seconds": report["training_seconds"], "artifact_bytes": artifact_bytes,
     }
+    if rnd.dataset_key == "B":
+        configuration["recipe_policy"] = "lifetime_phase_then_fixed"
     submission = rnd.submit_candidate(
         candidate_dir, hypothesis=hypothesis, change_summary=change, configuration=configuration,
         seed=report["seed"], checkpoint_paths=["checkpoint.npz"], predict_argv=PREDICT_ARGV,
     )
-    parent_value = _metric(rnd.frame.get("current_validation"), metric)
-    candidate_value = _metric(submission.get("summary"), metric)
+    parent_summary = rnd.frame.get("current_validation")
+    candidate_summary = submission.get("summary")
+    parent_value = _metric(parent_summary, metric)
+    candidate_value = _metric(candidate_summary, metric)
+    if rnd.dataset_key == "C":
+        _check_nasa(risk, parent_summary, candidate_summary)
+    if parent_value is not None and (parent_value < 0 or (direction == "higher" and parent_value > 1)):
+        parent_value = None
+    if candidate_value is not None and (candidate_value < 0 or (direction == "higher" and candidate_value > 1)):
+        candidate_value = None
     evidence = {
         "dataset": rnd.dataset_key, "round": rnd.round_index, "metric": metric, "direction": direction,
-        "parent_value": parent_value, "candidate_value": candidate_value, "experiment": configuration,
+        "parent_value": parent_value, "candidate_value": candidate_value,
+        "risk_passes": risk["passes"], "risk_evaluated": risk["evaluated"], "risk_guard": risk["guard"],
+        "nasa_checked": risk.get("nasa", {}).get("evaluated", False),
+        "experiment": {"recipe": recipe, "epochs": epochs, "learning_rate": learning_rate,
+                       "objective": configuration["objective"]},
         "history": _history_context(history),
     }
-    receipt = rnd.model(_decision_message(evidence), max_tokens=min(512, rnd.max_output_tokens), temperature=0)
+    receipt = rnd.model(
+        _decision_message(evidence), max_tokens=min(256, rnd.max_output_tokens), temperature=0,
+        enable_thinking=False, response_format={"type": "json_object"},
+    )
     advice = _response(receipt.text)
-    selection, reason = _select(advice, parent_value, candidate_value, direction)
-    next_profile = advice.get("next_profile", "conservative")
-    policy = {"dataset_key": rnd.dataset_key, "round_index": rnd.round_index, "next_profile": next_profile}
+    selection, reason = _select(advice, parent_value, candidate_value, direction, risk)
+    policy = {"dataset_key": rnd.dataset_key, "round_index": rnd.round_index,
+              "attempts": [*attempts[-9:], {"context": context, "recipe": recipe,
+                                          "projection_context": projection}]}
     (state / "policy.json").write_text(json.dumps(policy) + "\n", encoding="utf-8")
     rnd.save_state(state)
 
     usage = receipt.response.get("usage")
     if not isinstance(usage, dict):
         usage = {}
+    choices = receipt.response.get("choices")
+    first_choice = choices[0] if isinstance(choices, list) and choices else None
+    finish_reason = first_choice.get("finish_reason") if isinstance(first_choice, dict) else None
     final_configuration = {
         **configuration, "parent_value": parent_value, "candidate_value": candidate_value,
-        "selection": selection, "next_profile": next_profile, "model_recommendation": advice.get("selection"),
+        "selection": selection, "model_recommendation": advice.get("selection"),
+        "model_reply_valid": bool(advice),
+        "model_finish_reason": finish_reason[:32] if isinstance(finish_reason, str) else None,
         "model_usage": {key: _number(usage.get(key)) for key in ("prompt_tokens", "completion_tokens", "total_tokens")},
     }
     selected = submission["artifact_id"] if selection == "candidate" else rnd.parent.artifact_id

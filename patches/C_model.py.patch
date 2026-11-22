@@ -1,0 +1,25 @@
+--- a/contest_baselines/C/model.py
++++ b/contest_baselines/C/model.py
+@@ -97,3 +97,3 @@
+ 
+-    def fit(self, x, y, epochs):
++    def fit(self, x, y, epochs, *, near_aware=False):
+         if type(epochs) is not int or not 1 <= epochs <= 10000:
+@@ -106,2 +106,4 @@
+         else:
++            if near_aware:
++                raise ValueError("near-failure weighting requires a regression model")
+             if np.any(y < 0) or np.any(y >= len(self.meta["classes"])):
+@@ -129,4 +131,10 @@
+                     error = logits[:, 0] - expected
+-                    loss_sum += float(np.sum(error ** 2))
+-                    delta = (2 * error / len(indices))[:, None]
++                    if near_aware:
++                        near_failure = y[indices] <= 30.0
++                        weight = 1 + .25 * near_failure + .75 * (near_failure & (error > 0))
++                        loss_sum += float(np.sum(weight * error ** 2))
++                        delta = (2 * error * weight / len(indices))[:, None]
++                    else:
++                        loss_sum += float(np.sum(error ** 2))
++                        delta = (2 * error / len(indices))[:, None]
+                 gradients = {"w2": hidden.T @ delta, "b2": delta.sum(axis=0)}

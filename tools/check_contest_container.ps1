@@ -3,6 +3,7 @@
 param (
     [string]$Image = 'xuheng-harness:contest',
     [string]$DataRoot = (Join-Path $PSScriptRoot '../data'),
+    [switch]$SkipBuild,
     [Parameter(Mandatory)]
     [string]$Archive
 )
@@ -40,7 +41,9 @@ $sandbox = @(
 )
 
 Invoke-Docker version --format '{{.Server.Version}}'
-Invoke-Docker build --platform linux/amd64 -f (Join-Path $engineRoot 'Dockerfile.contest') -t $Image $engineRoot
+if (-not $SkipBuild) {
+    Invoke-Docker build --platform linux/amd64 -f (Join-Path $engineRoot 'Dockerfile.contest') -t $Image $engineRoot
+}
 $platform = Invoke-Docker image inspect --format '{{.Os}}/{{.Architecture}}' $Image
 if ($platform -ne 'linux/amd64') {
     throw "Unexpected image platform: $platform"

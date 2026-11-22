@@ -1,0 +1,19 @@
+--- a/contest_baselines/C/train.py
++++ b/contest_baselines/C/train.py
+@@ -40,3 +40,4 @@
+ def train_run(profile, train_path, validation_path, output, *, resume=None, epochs=None,
+-              learning_rate=None, batch_size=None, seed=None, stage_id="baseline", label_provenance=None):
++              learning_rate=None, batch_size=None, seed=None, stage_id="baseline", label_provenance=None,
++              near_aware=False):
+     output = Path(output)
+@@ -92,3 +93,3 @@
+     for _ in range(count):
+-        loss = model.fit(train["x"], train["y"], 1)[0]
++        loss = model.fit(train["x"], train["y"], 1, near_aware=near_aware)[0]
+         records.append({"epoch": model.meta["epochs"], "step": model.meta["steps"], "loss": loss,
+@@ -119,3 +120,4 @@
+                       "learning_rate": model.meta["learning_rate"], "batch_size": model.meta["batch_size"],
+-                      "requested_epochs": count, "classes": model.meta["classes"]},
++                      "requested_epochs": count, "classes": model.meta["classes"],
++                      "objective": "near_aware" if near_aware else "baseline"},
+                   "source_sha256": {name: sha256((ROOT / name).read_bytes()) for name in ("model.py", "data.py", "train.py", "predict.py")},

@@ -1,0 +1,19 @@
+--- a/contest_baselines/B/train.py
++++ b/contest_baselines/B/train.py
+@@ -40,3 +40,4 @@
+ def train_run(profile, train_path, validation_path, output, *, resume=None, epochs=None,
+-              learning_rate=None, batch_size=None, seed=None, stage_id="baseline", label_provenance=None):
++              learning_rate=None, batch_size=None, seed=None, stage_id="baseline", label_provenance=None,
++              phase_balanced=False):
+     output = Path(output)
+@@ -99,3 +100,3 @@
+     for _ in range(count):
+-        loss = model.fit(train["x"], train["y"], 1)[0]
++        loss = model.fit(train["x"], train["y"], 1, phase_balanced=phase_balanced)[0]
+         records.append({"epoch": model.meta["epochs"], "step": model.meta["steps"], "loss": loss,
+@@ -126,3 +127,4 @@
+                       "learning_rate": model.meta["learning_rate"], "batch_size": model.meta["batch_size"],
+-                      "requested_epochs": count, "classes": model.meta["classes"]},
++                      "requested_epochs": count, "classes": model.meta["classes"],
++                      "objective": "phase_balanced" if phase_balanced else "baseline"},
+                   "source_sha256": {name: sha256((ROOT / name).read_bytes()) for name in ("model.py", "data.py", "train.py", "predict.py")},

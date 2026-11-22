@@ -19,7 +19,8 @@ from threading import Thread
 import numpy as np
 
 
-ENGINE = Path(__file__).resolve().parents[1]
+INSTALLED = os.environ.get("VERIFY_INSTALLED_HARNESS") == "1"
+ENGINE = Path("/app") if INSTALLED else Path(__file__).resolve().parents[1]
 SDK = ENGINE / "vendor" / "contest-harness-sdk-1.0.4"
 DATASETS = {
     "A": ("cpu-a-guide-20261110-v1", "classification", "macro_f1", "class"),
@@ -60,7 +61,8 @@ def worker(operation):
     ParentView.__init__ = local_parent
     sdk_predict.model_dir = lambda: Path(os.environ["LOCAL_HARNESS_MODEL"])
     contest_submission.WORKSPACE_ROOT = Path(os.environ["LOCAL_HARNESS_WORKSPACE"])
-    sys.argv = [str(SDK / "template" / "harness.py"), operation]
+    entry = ENGINE / "harness.py" if INSTALLED else SDK / "template" / "harness.py"
+    sys.argv = [str(entry), operation]
     runpy.run_path(sys.argv[0], run_name="__main__")
 
 
@@ -69,6 +71,7 @@ def worker_env(root, *, parent=None, model=None):
     env = {key: os.environ[key] for key in pass_through if key in os.environ}
     env.update(
         PYTHONPATH=os.pathsep.join(map(str, (ENGINE, ENGINE / "src", SDK))),
+        VERIFY_INSTALLED_HARNESS="1" if INSTALLED else "0",
         PYTHONUTF8="1",
         PYTHONDONTWRITEBYTECODE="1",
         OMP_NUM_THREADS="1",
@@ -139,12 +142,17 @@ def local_metrics(key, rows, responses):
             "macro_f1": math.fsum(2 * correct[c] / (truth[c] + predicted[c]) for c in labels)
             / len(labels),
             "accuracy": correct.total() / len(rows),
+            "acetaldehyde_correct": correct["Acetaldehyde"],
+            "acetaldehyde_support": truth["Acetaldehyde"],
         }
     errors = [answer["outputs"]["value"] - row["answer"] for row, answer in zip(rows, responses)]
     result = {
         "rmse": math.sqrt(math.fsum(error * error for error in errors) / len(errors)),
         "mae": math.fsum(abs(error) for error in errors) / len(errors),
     }
+    near = [max(error, 0) for row, error in zip(rows, errors) if row["answer"] <= (120 if key == "B" else 30)]
+    if near:
+        result.update(near_failure_support=len(near), near_failure_p90=float(np.quantile(near, .9)))
     if key == "C":
         result["nasa_score"] = math.fsum(
             math.expm1(error / 10 if error >= 0 else -error / 13) for error in errors
@@ -289,19 +297,18 @@ class LocalHost:
                 raise RuntimeError("official prompt was duplicated in the request")
             if frame["max_tokens"] > self.start["max_output_tokens"]:
                 raise RuntimeError("model request exceeds the output cap")
+            if frame.get("enable_thinking") is not False or frame.get("response_format") != {"type": "json_object"}:
+                raise RuntimeError("the selection request should use short structured output")
             iteration = self.start["round_index"]
             selection = "parent" if iteration == 2 else "candidate"
-            content = json_line({
-                "selection": selection,
-                "next_profile": "conservative",
-                "reason": "本地宿主替身发出可校验的选版建议，数值由本机公开验证预测计算。",
-            }).strip()
+            content = json_line({"selection": selection}).strip()
             call_id = f"offline-stub-{self.key}-round-{iteration}"
             self.calls.append(call_id)
             return {
                 "type": "model_response",
                 "call_id": call_id,
-                "response": {"choices": [{"message": {"role": "assistant", "content": content}}]},
+                "response": {"choices": [{"message": {"role": "assistant", "content": content},
+                                          "finish_reason": "stop"}]},
             }
         if kind == "state_request":
             if frame["parent_state_sha256"] != self.start["state_sha256"]:
@@ -443,11 +450,33 @@ def run_dataset(key, root, output, data_root, rounds):
         training = json.loads((candidate_dir / "training.json").read_text(encoding="utf-8"))
         if not math.isclose(training["validation_after"][metric], host.candidate_metrics[metric], rel_tol=1e-10):
             raise RuntimeError("independent SDK prediction disagrees with the training report")
-        if record["configuration"]["profile"] != ("balanced" if iteration == 1 else "conservative"):
-            raise RuntimeError("the round did not use the profile saved by its predecessor")
+        configuration = record["configuration"]
+        prior_recipes = {row["finish_record"]["configuration"]["recipe"] for row in evidence
+                         if row["finish_record"]["configuration"]["experiment_context"] == configuration["experiment_context"]}
+        expected_first = {"A": ("common_gain_js030", 6, .0005), "B": ("phase_balanced", 2, .003),
+                          "C": ("near_aware", 1, .001)}
+        expected_recipe = expected_first[key] if iteration == 1 else None
+        if key == "B" and iteration > 1:
+            expected_recipe = ("baseline", 1, .003)
+        if expected_recipe and (configuration["objective"], configuration["epochs"],
+                                configuration["learning_rate"]) != expected_recipe:
+            raise RuntimeError("unexpected continuation recipe")
+        if key == "A" and iteration == 1 and parent_sha.endswith(
+            "fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757"
+        ):
+            if final_steps - initial_steps != 42 or not math.isclose(
+                host.candidate_metrics[metric], 0.7279380753418364, abs_tol=1e-9
+            ):
+                raise RuntimeError("scheme 03 does not reproduce its frozen public training result")
+        if iteration > 1 and configuration["objective"] != "baseline":
+            raise RuntimeError("repeated the specialized recipe on the same public projection")
+        if key != "B" and configuration["recipe"] in prior_recipes:
+            raise RuntimeError("the same continuation experiment was repeated")
+        if configuration["model_reply_valid"] is not True or configuration["model_finish_reason"] != "stop":
+            raise RuntimeError("the short model response was not recorded correctly")
         difference = host.candidate_metrics[metric] - metrics[metric]
         improved = (difference if key == "A" else -difference) > 1e-9
-        promotion = iteration != 2 and improved
+        promotion = iteration != 2 and improved and configuration["validation_risk"]["passes"]
         expected = host.candidate if promotion else parent
         if record["selected_artifact_id"] != expected["artifact_id"]:
             raise RuntimeError("the selected artifact disagrees with the measured promotion gate")
@@ -455,6 +484,11 @@ def run_dataset(key, root, output, data_root, rounds):
             raise RuntimeError("the team submission did not preserve policy state")
         state_path, state_sha256 = host.state_path, host.state_sha256
         persisted_policy = json.loads((state_path / "policy.json").read_text(encoding="utf-8"))
+        if persisted_policy["attempts"][-1] != {
+            "context": configuration["experiment_context"], "recipe": configuration["recipe"],
+            "projection_context": configuration["projection_context"],
+        }:
+            raise RuntimeError("the round did not save its verified experiment in the next state")
         history = [*history, {
             "id": f"offline-{key}-history-{iteration}", "round_index": iteration,
             **record, "summary": {"metrics": host.candidate_metrics},
@@ -539,6 +573,7 @@ def main():
         "scope": "Actual CPU training and public predictions, local protocol host and model stub. No official scores.",
         "real_model_calls": 0,
         "platform_trial_attempts": 0,
+        "using_installed_image_entry": INSTALLED,
         "rounds_per_dataset": args.rounds,
         "datasets": results,
     }

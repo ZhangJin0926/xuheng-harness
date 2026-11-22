@@ -1,0 +1,66 @@
+--- a/contest_baselines/A/train.py
++++ b/contest_baselines/A/train.py
+@@ -4,2 +4,3 @@
+ import json
++import math
+ import os
+@@ -39,4 +40,23 @@
+ 
++def _with_common_sensor_gain(features, labels, epoch):
++    """Change absolute response magnitudes while preserving normalized steady responses."""
++    if features.shape[1] != 128:
++        raise ValueError("A sensor gain requires 16 consecutive groups of eight features")
++    augmented = features.copy().reshape(-1, 16, 8)
++    rng = np.random.default_rng(np.random.SeedSequence([20261122, 0, epoch]))
++    gain = np.exp(rng.uniform(-math.log(2.0), math.log(2.0), (len(features), 1, 1)))
++    augmented[:, :, :1] *= gain
++    augmented[:, :, 2:] *= gain
++    return np.concatenate((features, augmented.reshape(features.shape))), np.tile(labels, 2)
++
++
+ def train_run(profile, train_path, validation_path, output, *, resume=None, epochs=None,
+-              learning_rate=None, batch_size=None, seed=None, stage_id="baseline", label_provenance=None):
++              learning_rate=None, batch_size=None, seed=None, stage_id="baseline", label_provenance=None,
++              sensor_gain=False, objective="plain"):
++    if objective not in ("plain", "common_gain_js030"):
++        raise ValueError("unsupported A training objective")
++    if sensor_gain and objective != "plain":
++        raise ValueError("sensor_gain and a non-plain objective cannot be enabled together")
++    if objective == "common_gain_js030" and resume is None:
++        raise ValueError("common_gain_js030 must resume a supplied A parent checkpoint")
+     output = Path(output)
+@@ -91,4 +111,10 @@
+     records = []
+-    for _ in range(count):
+-        loss = model.fit(train["x"], train["y"], 1)[0]
++    for epoch in range(count):
++        x, y = train["x"], train["y"]
++        if objective == "common_gain_js030":
++            loss = model.fit(x, y, 1, objective=objective, augmentation_epoch_offset=epoch)[0]
++        else:
++            if sensor_gain:
++                x, y = _with_common_sensor_gain(x, y, epoch)
++            loss = model.fit(x, y, 1)[0]
+         records.append({"epoch": model.meta["epochs"], "step": model.meta["steps"], "loss": loss,
+@@ -119,5 +145,11 @@
+                       "learning_rate": model.meta["learning_rate"], "batch_size": model.meta["batch_size"],
+-                      "requested_epochs": count, "classes": model.meta["classes"]},
++                      "requested_epochs": count, "classes": model.meta["classes"],
++                      "objective": objective if objective != "plain" else ("sensor_gain" if sensor_gain else "baseline")},
+                   "source_sha256": {name: sha256((ROOT / name).read_bytes()) for name in ("model.py", "data.py", "train.py", "predict.py")},
+                   "label_provenance": provenance, "created_at": datetime.now(timezone.utc).isoformat()}
++        if objective == "common_gain_js030":
++            report["configuration"].update({"js_weight": .3, "source_pairs_per_step": 64,
++                "source_views_per_epoch": 2 * len(train["ids"]),
++                "gain_seed": [20261122, 0, "local_epoch_within_run"],
++                "gain_range": [.5, 2.0], "normalized_steady_response_preserved": True})
+         (staging / "training.json").write_text(json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2) + "\n")
+@@ -144,2 +176,3 @@
+     parser.add_argument("--stage-id", default="baseline")
++    parser.add_argument("--objective", choices=("plain", "common_gain_js030"), default="plain")
+     parser.add_argument("--label-provenance", help="Required for B: JSON with status and method; declared approval is not verified here")
+@@ -150,3 +183,3 @@
+         epochs=args.epochs, learning_rate=args.learning_rate, batch_size=args.batch_size, seed=args.seed,
+-        stage_id=args.stage_id, label_provenance=args.label_provenance)
++        stage_id=args.stage_id, label_provenance=args.label_provenance, objective=args.objective)
+     print(json.dumps(report, ensure_ascii=False, allow_nan=False))

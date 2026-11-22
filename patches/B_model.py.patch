@@ -1,0 +1,39 @@
+--- a/contest_baselines/B/model.py
++++ b/contest_baselines/B/model.py
+@@ -97,3 +97,3 @@
+ 
+-    def fit(self, x, y, epochs):
++    def fit(self, x, y, epochs, *, phase_balanced=False):
+         if type(epochs) is not int or not 1 <= epochs <= 10000:
+@@ -106,2 +106,4 @@
+         else:
++            if phase_balanced:
++                raise ValueError("lifetime-phase weights require a regression model")
+             if np.any(y < 0) or np.any(y >= len(self.meta["classes"])):
+@@ -109,2 +111,9 @@
+             target = y
++        weights = None
++        if phase_balanced:
++            phases = np.searchsorted((120., 360.), y, side="left")
++            counts = np.bincount(phases, minlength=3)
++            weight = np.maximum(counts / len(y), 1 / len(y)) ** -.30
++            weights = weight[phases]
++            weights = np.clip(weights / weights.mean(), .65, 1.6)
+         epoch_losses = []
+@@ -129,4 +138,9 @@
+                     error = logits[:, 0] - expected
+-                    loss_sum += float(np.sum(error ** 2))
+-                    delta = (2 * error / len(indices))[:, None]
++                    if phase_balanced:
++                        batch_weights = weights[indices]
++                        loss_sum += float(np.sum(batch_weights * error ** 2))
++                        delta = (2 * error * batch_weights / batch_weights.sum())[:, None]
++                    else:
++                        loss_sum += float(np.sum(error ** 2))
++                        delta = (2 * error / len(indices))[:, None]
+                 gradients = {"w2": hidden.T @ delta, "b2": delta.sum(axis=0)}
+@@ -148,3 +162,3 @@
+             self.meta["epochs"] += 1
+-            epoch_losses.append(loss_sum / len(x))
++            epoch_losses.append(loss_sum / (weights.sum() if phase_balanced else len(x)))
+         self.validate()

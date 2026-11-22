@@ -1,0 +1,97 @@
+--- a/contest_baselines/A/model.py
++++ b/contest_baselines/A/model.py
+@@ -97,5 +97,11 @@
+ 
+-    def fit(self, x, y, epochs):
++    def fit(self, x, y, epochs, *, objective="plain", augmentation_epoch_offset=0):
+         if type(epochs) is not int or not 1 <= epochs <= 10000:
+             raise ValueError("epochs must be between 1 and 10000")
++        if objective not in ("plain", "common_gain_js030"):
++            raise ValueError("unsupported A training objective")
++        if objective == "common_gain_js030":
++            if type(augmentation_epoch_offset) is not int or augmentation_epoch_offset < 0:
++                raise ValueError("augmentation epoch offset must be a nonnegative integer")
++            return self._fit_common_gain_js030(x, y, epochs, augmentation_epoch_offset)
+         x = self.normalized(x)
+@@ -152,2 +158,81 @@
+ 
++    def _fit_common_gain_js030(self, x, y, epochs, augmentation_epoch_offset):
++        """Scheme03: source-only physical gain and paired CE + 0.3 JS.
++
++        The offset counts epochs within a recipe run, not the checkpoint's age.
++        Callers splitting a run across fit calls pass its local epoch offset;
++        model epoch-indexed shuffling and all restored Adam/scaler state remain
++        independent of that augmentation counter. Prediction is unchanged.
++        """
++        self.validate()
++        classes = ["Ethanol", "Ethylene", "Ammonia", "Acetaldehyde", "Acetone", "Toluene"]
++        if (self.meta["task"] != "classification" or self.meta.get("profile") != "A"
++                or self.meta["classes"] != classes or len(self.meta["paths"]) != 128
++                or self.meta["batch_size"] != 128):
++            raise ValueError("common_gain_js030 requires the A 128-feature profile and batch_size=128")
++        self.normalized(x)  # Check the raw matrix; gains must precede normalization.
++        if y.shape != (len(x),) or not len(x) or not np.issubdtype(y.dtype, np.integer):
++            raise ValueError("target shape or type mismatch")
++        if np.any(y < 0) or np.any(y >= len(classes)):
++            raise ValueError("unknown class")
++        losses = []
++        for local_epoch in range(epochs):
++            rng = np.random.default_rng(np.random.SeedSequence(
++                [20261122, 0, augmentation_epoch_offset + local_epoch]))
++            gained = x.reshape(-1, 16, 8).copy()
++            gain = np.exp(rng.uniform(-math.log(2.0), math.log(2.0), (len(x), 1)))
++            for slot in (0, 2, 3, 4, 5, 6, 7):
++                gained[:, :, slot] *= gain
++            gained = gained.reshape(x.shape)
++            order = np.random.default_rng(np.random.SeedSequence(
++                [self.meta["seed"], self.meta["epochs"]])).permutation(len(x))
++            batch_losses = []
++            for start in range(0, len(order), 64):
++                indices = order[start:start + 64]
++                expected = y[indices]
++                n = len(indices)
++                batch = self.normalized(np.concatenate((x[indices], gained[indices])))
++                hidden, logits = self.forward(batch)
++                first_logits, second_logits = logits[:n], logits[n:]
++                first_exp = np.exp(first_logits - first_logits.max(axis=1, keepdims=True))
++                second_exp = np.exp(second_logits - second_logits.max(axis=1, keepdims=True))
++                p = first_exp / first_exp.sum(axis=1, keepdims=True)
++                q = second_exp / second_exp.sum(axis=1, keepdims=True)
++                middle = .5 * (p + q)
++                lp = np.log(np.maximum(p, 1e-300) / np.maximum(middle, 1e-300))
++                lq = np.log(np.maximum(q, 1e-300) / np.maximum(middle, 1e-300))
++                ce = -.5 * float(np.mean(
++                    np.log(np.maximum(p[np.arange(n), expected], 1e-300))
++                    + np.log(np.maximum(q[np.arange(n), expected], 1e-300))))
++                divergence = .5 * float(np.mean(np.sum(p * lp + q * lq, axis=1)))
++                dp, dq = p.copy(), q.copy()
++                dp[np.arange(n), expected] -= 1
++                dq[np.arange(n), expected] -= 1
++                dp /= 2 * n
++                dq /= 2 * n
++                dp += .3 * .5 / n * p * (lp - np.sum(p * lp, axis=1, keepdims=True))
++                dq += .3 * .5 / n * q * (lq - np.sum(q * lq, axis=1, keepdims=True))
++                delta = np.concatenate((dp, dq))
++                gradients = {"w2": hidden.T @ delta, "b2": delta.sum(axis=0)}
++                hidden_delta = (delta @ self.params["w2"].T) * (1 - hidden ** 2)
++                gradients.update(w1=batch.T @ hidden_delta, b1=hidden_delta.sum(axis=0))
++                norm = math.sqrt(sum(float(np.sum(g * g)) for g in gradients.values()))
++                if not math.isfinite(norm):
++                    raise ValueError("nonfinite gradient")
++                self.meta["steps"] += 1
++                for name, gradient in gradients.items():
++                    gradient = gradient * min(1.0, 5.0 / max(norm, 1e-12))
++                    self.first[name] = .9 * self.first[name] + .1 * gradient
++                    self.second[name] = .999 * self.second[name] + .001 * gradient ** 2
++                    first = self.first[name] / (1 - .9 ** self.meta["steps"])
++                    second = self.second[name] / (1 - .999 ** self.meta["steps"])
++                    self.params[name] -= self.meta["learning_rate"] * first / (np.sqrt(second) + 1e-8)
++                if not all(np.all(np.isfinite(p)) for p in self.params.values()):
++                    raise ValueError("nonfinite model state")
++                batch_losses.append(ce + .3 * divergence)
++            self.meta["epochs"] += 1
++            losses.append(float(np.mean(batch_losses)))
++        self.validate()
++        return losses
++
+     def predict(self, x):
