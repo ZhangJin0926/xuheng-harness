@@ -1,4 +1,4 @@
-"""Reconstruct the exact trial2 source using separately authorized official archives."""
+"""Reconstruct the exact frozen C-enhancement source using separately authorized official archives."""
 import argparse
 import hashlib
 import json

@@ -1,16 +1,28 @@
 --- a/contest_baselines/C/model.py
 +++ b/contest_baselines/C/model.py
-@@ -97,3 +97,3 @@
+@@ -15,2 +15,7 @@
+ import numpy as np
++
++try:
++    from .residual import residual_adjustment, validate_bounded_residual
++except ImportError:
++    from residual import residual_adjustment, validate_bounded_residual
+ 
+@@ -87,2 +92,3 @@
+             raise ValueError("invalid Adam second moment")
++        validate_bounded_residual(self)
+ 
+@@ -97,3 +103,3 @@
  
 -    def fit(self, x, y, epochs):
 +    def fit(self, x, y, epochs, *, near_aware=False):
          if type(epochs) is not int or not 1 <= epochs <= 10000:
-@@ -106,2 +106,4 @@
+@@ -106,2 +112,4 @@
          else:
 +            if near_aware:
 +                raise ValueError("near-failure weighting requires a regression model")
              if np.any(y < 0) or np.any(y >= len(self.meta["classes"])):
-@@ -129,4 +131,10 @@
+@@ -129,4 +137,10 @@
                      error = logits[:, 0] - expected
 -                    loss_sum += float(np.sum(error ** 2))
 -                    delta = (2 * error / len(indices))[:, None]
@@ -23,3 +35,11 @@
 +                        loss_sum += float(np.sum(error ** 2))
 +                        delta = (2 * error / len(indices))[:, None]
                  gradients = {"w2": hidden.T @ delta, "b2": delta.sum(axis=0)}
+@@ -158,3 +172,6 @@
+             return result / result.sum(axis=1, keepdims=True)
+-        return np.maximum(0, logits[:, 0] * self.meta["target_scale"] + self.meta["target_mean"])
++        estimate = np.maximum(0, logits[:, 0] * self.meta["target_scale"] + self.meta["target_mean"])
++        if "bounded_residual" in self.meta:
++            estimate = np.maximum(0, estimate + residual_adjustment(self, x))
++        return estimate
+ 

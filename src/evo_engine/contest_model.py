@@ -12,7 +12,7 @@ import numpy as np
 _TASKS = {"A": "classification", "B": "regression", "C": "regression"}
 _OBJECTIVES = {"A": "sensor_gain", "B": "phase_balanced", "C": "near_aware"}
 _A_CONSISTENCY = "common_gain_js030"
-_RUL_GUARDS = {"B": (120.0, 0.0), "C": (30.0, 5.0)}
+_NEAR_FAILURE_LIMIT = {"B": 120.0, "C": 30.0}
 _MIN_GROUP_SIZE = 20
 
 
@@ -38,6 +38,8 @@ def train_candidate(
     baseline = _baseline_module(dataset_key, "train")
     if dataset_key == "A" and objective == _A_CONSISTENCY:
         options = {"objective": objective}
+    elif dataset_key == "C" and objective == "bounded_residual":
+        options = {"bounded_residual": True}
     elif objective == "baseline":
         options = {}
     elif objective == _OBJECTIVES[dataset_key]:
@@ -85,7 +87,7 @@ def _summarize_risk(dataset_key, labels, before, after, names):
         regressions = [row for row in supported if row["parent_recall"] - row["candidate_recall"] > 0.15]
         return {"passes": not regressions, "evaluated": bool(supported), "guard": "class_recall", "classes": classes}
 
-    near_limit, absolute_tolerance = _RUL_GUARDS[dataset_key]
+    near_limit = _NEAR_FAILURE_LIMIT[dataset_key]
     mask = labels <= near_limit
     count = int(mask.sum())
     result = {"passes": True, "evaluated": count >= _MIN_GROUP_SIZE, "guard": "near_failure_overestimate_p90",
@@ -93,9 +95,8 @@ def _summarize_risk(dataset_key, labels, before, after, names):
     if count >= _MIN_GROUP_SIZE:
         parent_tail = float(np.quantile(np.maximum(before[mask] - labels[mask], 0), 0.9))
         candidate_tail = float(np.quantile(np.maximum(after[mask] - labels[mask], 0), 0.9))
-        tolerance = 0.0 if dataset_key == "B" else max(absolute_tolerance, 0.15 * parent_tail)
-        result.update(passes=candidate_tail <= nextafter(parent_tail + tolerance, float("inf")),
-                      parent_p90=parent_tail, candidate_p90=candidate_tail, tolerance=tolerance)
+        result.update(passes=candidate_tail <= nextafter(parent_tail, float("inf")),
+                      parent_p90=parent_tail, candidate_p90=candidate_tail, tolerance=0.0)
     return result
 
 

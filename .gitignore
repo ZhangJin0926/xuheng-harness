@@ -1,4 +1,9 @@
-/contest_baselines/
+/contest_baselines/**
+!/contest_baselines/__init__.py
+!/contest_baselines/README.md
+!/contest_baselines/C/
+/contest_baselines/C/**
+!/contest_baselines/C/residual.py
 /vendor/
 /data/
 /downloads/

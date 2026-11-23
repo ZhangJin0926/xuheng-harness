@@ -18,15 +18,28 @@ RECIPES = (
     (1, 1.0), (1, 0.5), (2, 0.5), (1, 0.25), (2, 0.25),
     (2, 1.0), (1, 0.125), (3, 0.5), (2, 0.125), (3, 0.25),
     (6, 0.5), (2, 1.0), (1, 1.0), (6, 0.5),
+    (1, 0.0625), (1, 0.03125), (1, 0.015625), (1, 0.0078125), (1, 0.00390625), (1, 0.75),
+    (1, 1.0),
 )
 STANDARD_RECIPES = range(10)
-PREFERRED_RECIPES = {"A": 13, "B": 11, "C": 12}
-OBJECTIVES = {10: "sensor_gain", 11: "phase_balanced", 12: "near_aware", 13: "common_gain_js030"}
+CONTINUATION_RECIPES = {
+    "B": (15, 16, 17, 18, 14, 6, 3, 1, 0),
+    "C": (0, 1, 19, 3, 6, 14, 15, 16, 17, 18),
+}
+PREFERRED_RECIPES = {"A": 13, "B": 11, "C": 20}
+OBJECTIVES = {
+    10: "sensor_gain", 11: "phase_balanced", 12: "near_aware", 13: "common_gain_js030",
+    20: "bounded_residual",
+}
 OBJECTIVE_CHANGES = {
     "sensor_gain": " Mixed original training rows with a common gain on absolute sensor responses.",
     "common_gain_js030": " Paired raw and gain-shifted sensor rows with a 0.3 Jensen-Shannon consistency penalty.",
     "phase_balanced": " Reweighted the three lifetime ranges in the training data.",
     "near_aware": " Upweighted training rows at or below 30 cycles, especially overestimates.",
+    "bounded_residual": (
+        " Fit a CPU residual tree ensemble using training rows only, with per-condition centering "
+        "and corrections bounded to [-60, 12] cycles."
+    ),
 }
 # The metric and unit are specific to the released model family.
 CONTRACTS = {
@@ -71,16 +84,17 @@ def _metric(summary, name):
 
 
 def _check_nasa(risk, parent_summary, candidate_summary):
-    """Use the host's paired C penalty when both scores are comparable."""
+    """Require a comparable C penalty and never trade a worse tail for lower RMSE."""
     parent = _metric(parent_summary, "nasa_score")
     candidate = _metric(candidate_summary, "nasa_score")
     measured = parent is not None and candidate is not None and min(parent, candidate) >= 0
-    nasa = {"evaluated": measured}
+    nasa = {"evaluated": measured, "passes": False}
     if measured:
-        passes = candidate <= parent or (parent > 0 and (candidate - parent) / parent <= 0.10)
+        # Allow only roundoff between equivalent predictions.
+        passes = candidate <= math.nextafter(float(parent), math.inf)
         nasa.update(parent=parent, candidate=candidate, passes=passes)
-        if not passes:
-            risk.update(passes=False, guard="nasa_penalty")
+    if not nasa["passes"]:
+        risk.update(passes=False, guard="nasa_penalty" if measured else "nasa_score_unavailable")
     risk["nasa"] = nasa
 
 
@@ -162,6 +176,15 @@ def _tested_recipes(history, attempts, context):
     return tested
 
 
+def _pick_recipe(dataset, history, attempts, context, projection):
+    preferred = PREFERRED_RECIPES[dataset]
+    if not _preferred_tried(history, attempts, preferred, projection):
+        return preferred
+    pool = CONTINUATION_RECIPES.get(dataset, STANDARD_RECIPES)
+    tested = _tested_recipes(history, attempts, context)
+    return next((index for index in pool if index not in tested), pool[-1])
+
+
 def _history_context(history):
     """Include recent measured decisions without embedding whole records."""
     fields = ("parent_value", "candidate_value", "selection", "recipe")
@@ -221,14 +244,7 @@ def train(rnd):
     validation_path = Path(rnd.data.validation_path)
     context, projection = _experiment_context(parent_digest, train_path, validation_path)
     attempts = _read_attempts(state, rnd.dataset_key, rnd.round_index)
-    preferred = PREFERRED_RECIPES[rnd.dataset_key]
-    if not _preferred_tried(history, attempts, preferred, projection):
-        recipe = preferred
-    elif rnd.dataset_key == "B":
-        recipe = 0
-    else:
-        tested = _tested_recipes(history, attempts, context)
-        recipe = next((index for index in STANDARD_RECIPES if index not in tested), STANDARD_RECIPES[-1])
+    recipe = _pick_recipe(rnd.dataset_key, history, attempts, context, projection)
     epochs, factor = RECIPES[recipe]
     learning_rate = base_lr * factor
     objective = OBJECTIVES.get(recipe, "baseline")
@@ -259,7 +275,9 @@ def train(rnd):
         "training_seconds": report["training_seconds"], "artifact_bytes": artifact_bytes,
     }
     if rnd.dataset_key == "B":
-        configuration["recipe_policy"] = "lifetime_phase_then_fixed"
+        configuration["recipe_policy"] = "lifetime_phase_then_untried_single_epoch"
+    if rnd.dataset_key == "C" and "residual" in report["configuration"]:
+        configuration["residual"] = report["configuration"]["residual"]
     submission = rnd.submit_candidate(
         candidate_dir, hypothesis=hypothesis, change_summary=change, configuration=configuration,
         seed=report["seed"], checkpoint_paths=["checkpoint.npz"], predict_argv=PREDICT_ARGV,

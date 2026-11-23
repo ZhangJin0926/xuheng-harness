@@ -1,19 +1,62 @@
 --- a/contest_baselines/C/train.py
 +++ b/contest_baselines/C/train.py
-@@ -40,3 +40,4 @@
+@@ -13,2 +13,3 @@
+     from .data import read_dataset, sha256
++    from .residual import fit_bounded_residual
+ except ImportError:
+@@ -16,2 +17,3 @@
+     from data import read_dataset, sha256
++    from residual import fit_bounded_residual
+ import numpy as np
+@@ -40,3 +42,4 @@
  def train_run(profile, train_path, validation_path, output, *, resume=None, epochs=None,
 -              learning_rate=None, batch_size=None, seed=None, stage_id="baseline", label_provenance=None):
 +              learning_rate=None, batch_size=None, seed=None, stage_id="baseline", label_provenance=None,
-+              near_aware=False):
++              near_aware=False, bounded_residual=False):
      output = Path(output)
-@@ -92,3 +93,3 @@
+@@ -89,2 +92,5 @@
+     validation_before = metrics(model, validation)
++    if bounded_residual and (config["profile"] != "C" or near_aware):
++        raise ValueError("bounded residual correction requires the C ordinary regression objective")
++    objective = "bounded_residual" if bounded_residual else "near_aware" if near_aware else "baseline"
+     started = time.monotonic()
+@@ -92,5 +98,9 @@
      for _ in range(count):
 -        loss = model.fit(train["x"], train["y"], 1)[0]
 +        loss = model.fit(train["x"], train["y"], 1, near_aware=near_aware)[0]
          records.append({"epoch": model.meta["epochs"], "step": model.meta["steps"], "loss": loss,
-@@ -119,3 +120,4 @@
+                         "validation": metrics(model, validation)})
++    if bounded_residual:
++        model.meta.pop("bounded_residual", None)
++        model.meta["bounded_residual"] = fit_bounded_residual(model, train["x"], train["y"])
++        records[-1]["validation"] = metrics(model, validation)
+     duration = time.monotonic() - started
+@@ -119,5 +129,17 @@
                        "learning_rate": model.meta["learning_rate"], "batch_size": model.meta["batch_size"],
 -                      "requested_epochs": count, "classes": model.meta["classes"]},
+-                  "source_sha256": {name: sha256((ROOT / name).read_bytes()) for name in ("model.py", "data.py", "train.py", "predict.py")},
 +                      "requested_epochs": count, "classes": model.meta["classes"],
-+                      "objective": "near_aware" if near_aware else "baseline"},
-                   "source_sha256": {name: sha256((ROOT / name).read_bytes()) for name in ("model.py", "data.py", "train.py", "predict.py")},
++                      "objective": objective},
++                  "source_sha256": {name: sha256((ROOT / name).read_bytes())
++                                    for name in ("model.py", "data.py", "train.py", "predict.py", "residual.py")},
+                   "label_provenance": provenance, "created_at": datetime.now(timezone.utc).isoformat()}
++        residual = model.meta.get("bounded_residual")
++        if residual is not None:
++            report["configuration"]["residual"] = {
++                "mlp_parameter_count": model.meta["parameter_count"],
++                "trees": len(residual["trees"]),
++                "nodes": sum(len(tree) for tree in residual["trees"]),
++                "training": "fitted_on_round_training_projection" if bounded_residual else "inherited_from_parent",
++                "training_library": "scikit-learn==1.7.2",
++                "adjustment_cycles": [-60, 12],
++            }
+         (staging / "training.json").write_text(json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2) + "\n")
+@@ -144,2 +166,3 @@
+     parser.add_argument("--stage-id", default="baseline")
++    parser.add_argument("--bounded-residual", action="store_true", help="Fit bounded C correction from the training projection")
+     parser.add_argument("--label-provenance", help="Required for B: JSON with status and method; declared approval is not verified here")
+@@ -150,3 +173,3 @@
+         epochs=args.epochs, learning_rate=args.learning_rate, batch_size=args.batch_size, seed=args.seed,
+-        stage_id=args.stage_id, label_provenance=args.label_provenance)
++        stage_id=args.stage_id, label_provenance=args.label_provenance, bounded_residual=args.bounded_residual)
+     print(json.dumps(report, ensure_ascii=False, allow_nan=False))

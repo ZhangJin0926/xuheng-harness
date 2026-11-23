@@ -454,10 +454,8 @@ def run_dataset(key, root, output, data_root, rounds):
         prior_recipes = {row["finish_record"]["configuration"]["recipe"] for row in evidence
                          if row["finish_record"]["configuration"]["experiment_context"] == configuration["experiment_context"]}
         expected_first = {"A": ("common_gain_js030", 6, .0005), "B": ("phase_balanced", 2, .003),
-                          "C": ("near_aware", 1, .001)}
+                          "C": ("bounded_residual", 1, .001)}
         expected_recipe = expected_first[key] if iteration == 1 else None
-        if key == "B" and iteration > 1:
-            expected_recipe = ("baseline", 1, .003)
         if expected_recipe and (configuration["objective"], configuration["epochs"],
                                 configuration["learning_rate"]) != expected_recipe:
             raise RuntimeError("unexpected continuation recipe")
@@ -468,10 +466,23 @@ def run_dataset(key, root, output, data_root, rounds):
                 host.candidate_metrics[metric], 0.7279380753418364, abs_tol=1e-9
             ):
                 raise RuntimeError("scheme 03 does not reproduce its frozen public training result")
-        if iteration > 1 and configuration["objective"] != "baseline":
+        if key == "B" and iteration > 1 and (
+            configuration["epochs"] != 1 or configuration["learning_rate"] > .003
+            or configuration["objective"] != "baseline"
+            or configuration["recipe_policy"] != "lifetime_phase_then_untried_single_epoch"
+        ):
+            raise RuntimeError("B did not use a bounded one-epoch continuation")
+        if iteration > 1 and key != "B" and configuration["objective"] != "baseline":
             raise RuntimeError("repeated the specialized recipe on the same public projection")
-        if key != "B" and configuration["recipe"] in prior_recipes:
+        if configuration["recipe"] in prior_recipes:
             raise RuntimeError("the same continuation experiment was repeated")
+        if key == "C":
+            nasa = configuration["validation_risk"]["nasa"]
+            if configuration["epochs"] != 1 or configuration["objective"] not in ("baseline", "bounded_residual"):
+                raise RuntimeError("C did not use matched one-epoch MSE continuation")
+            nasa_ok = host.candidate_metrics["nasa_score"] <= math.nextafter(metrics["nasa_score"], math.inf)
+            if not nasa["evaluated"] or nasa["passes"] != nasa_ok:
+                raise RuntimeError("C did not enforce the paired NASA non-regression gate")
         if configuration["model_reply_valid"] is not True or configuration["model_finish_reason"] != "stop":
             raise RuntimeError("the short model response was not recorded correctly")
         difference = host.candidate_metrics[metric] - metrics[metric]

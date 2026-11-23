@@ -1,9 +1,0 @@
-{
-  "kind": "exact-source-reconstruction",
-  "verified_files": 40,
-  "all_source_bytes_match": true,
-  "training_runs": 0,
-  "docker_operations": 0,
-  "platform_calls": 0,
-  "public_data_copied": false
-}
