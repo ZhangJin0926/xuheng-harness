@@ -1,38 +1,17 @@
-# 续衡引擎：C有界残差增强源码
+# 续衡引擎 R32 试运行源码
 
-本快照精确对应已冻结的07增强镜像输入。配套源码归档为 `项目源码_C增强.zip`（85,064字节，SHA-256 `001b0e008c4f37a8de81be988c3c66d9ae7e224f439a9107e6ea44abe52ccecf`）；镜像TAR为212,998,144字节，SHA-256 `27e1ebe3c946383264d6dd7d3b7fa952b9af89759d6e27a86ae869028b56b6fe`。
+本私有快照对应 R32（第 32 轮核验）镜像构建输入。源码 ZIP 为 88,622 字节，SHA-256 为 d9457d4c2f1ffc821d6745d127832610a064a1be5ef69cef4a0e1cfb2c07a71f。单镜像 Linux/amd64 TAR 为 213,923,328 字节，SHA-256 为 deaee95cda1f051d1055069b2cac280782580512de30bd0e94882c1509cccd98，镜像清单为 sha256:c4ffe2455125b76a389b1e5d1c3934837099b1890eb0aabb6ba002d771410747。
 
-A保留03配对增益与0.3 Jensen–Shannon一致性训练；B保留阶段加权起跑与去重单遍续训；C继承平台父MLP、Adam及归一化，先普通MSE续训，再仅用本轮训练投影拟合220棵残差树，修正范围为减60至加12循环。残差数值存入原checkpoint.npz，预测只用NumPy。同轮RMSE、NASA及有足量样本的近失效高估P90共同决定C晋级。平台基座配置为官方基础模型Qwen/Qwen3.8-27B，通过宿主网关调用，未微调基座。
-
-本仓库保持私有，只发布自主编排、适配、核验和C残差实现，以及针对授权官方基线的最小差异补丁。未发布官方SDK/基线原件、官方原模板、数据、权重、训练日志、真实网关回执或密钥。补丁不是第三方源码的开源授权。官方依赖须由有权参赛者从评测台下载区另行获取；完整比赛源码ZIP保存在授权赛事交付材料中。
+仓库提供项目自编编排、工业模型适配、核验脚本、C 残差代码和相对于官方基线的最小差异补丁。参加本赛题且有权下载的人员可以从评测台取得原始归档。仓库内容范围限团队授权，完整比赛源码 ZIP 随赛事材料单独提供。摘要清单纪录每个重建输入和官方档案的精确字节。
 
 ## 精确重建
 
-把四个官方原始归档置于 `downloads/`：
+将赛题方发放的 A、B、C 公共基线 ZIP 及 Harness SDK 1.0.4 TAR.GZ 放到同一目录。文件名和摘要见 SOURCE_PROVENANCE.json。
 
-- cpu-a-guide-20261110-v1.zip
-- cpu-b-rul-20261110-v1.zip
-- cpu-c-guide-20261110-v1.zip
-- contest-harness-sdk-1.0.4.tar.gz（SHA-256为7afd282d6b5fd889d64d0515a67d169806970e36200689b18d2040026167a4af）
+在 Python 3.12 环境中运行以下命令。输出目录须不存在。
 
-其余归档摘要、补丁前后摘要和45个冻结ZIP文件摘要在SOURCE_PROVENANCE.json。使用Python3.12：
+\`\`\`powershell
+python -B tools/rebuild_from_official.py --downloads downloads --output ../r32-rebuilt
+\`\`\`
 
-```powershell
-python -B tools/rebuild_from_official.py --downloads downloads --output ../trial3-c-rebuilt
-```
-
-输出目录须不存在。脚本读取经摘要验证的ZIP及SDK tar.gz，复制自主文件、应用精确补丁，逐字节摘要核对所有构建输入。仅在本地需要官方公开数据时加 `--with-public-data`；这些数据及父权重不会进入本仓库。
-
-## 构建与本地验证
-
-在重建目录运行：
-
-```powershell
-python -m pip install -r requirements-contest.txt
-python -B -X utf8 tools/verify_contest_sdk.py --data-root data --rounds 2 --output artifacts/sdk-2-rounds
-docker build --platform linux/amd64 -f Dockerfile.contest -t xuheng-harness:bounded-residual-c .
-```
-
-公开数据目录必须按contest_a/contest_b/contest_c及原包名组装；前述`--with-public-data`会完成该目录布局。本地网关替身不能提供官方分数。已冻结镜像在离线、2核、4GiB、只读根目录条件下完成三题各10轮及27个父链接核对，真实模型调用为0。C同一完整公开投影RMSE为47.536921，公开保留43台组RMSE为41.455748；公开数据已用于开发，不代表隐藏集泛化。
-
-正式平台试跑状态以平台记录为准，本次源码准备没有发起试跑或模型调用。基础镜像标签可能随时间更新，源码重建一致不等于重新构建TAR永远逐字节相同。原ZIP中的contest_baselines/README.md保留了早期来源说明，当前实际修改以最小补丁、本文和SOURCE_PROVENANCE.json为准。
+脚本校验原始归档和提交文件、应用补丁，再逐文件核对冻结 R32 ZIP 的摘要。需要在本地试验时可加 --with-public-data。训练与预测的 Docker 构建命令见 CONTEST_README.md。基础镜像标签变化可能改变重建镜像的打包摘要。R32 归档已经过三题各十轮离线复验，平台结果以比赛平台回执为准。

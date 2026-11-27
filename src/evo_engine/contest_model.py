@@ -8,6 +8,8 @@ from stat import S_ISREG
 
 import numpy as np
 
+from .prediction_features import feature_flattener
+
 
 _TASKS = {"A": "classification", "B": "regression", "C": "regression"}
 _OBJECTIVES = {"A": "sensor_gain", "B": "phase_balanced", "C": "near_aware"}
@@ -33,6 +35,7 @@ def train_candidate(
     learning_rate: float,
     stage_id: str,
     objective: str = "baseline",
+    _observe_validation=None,
 ) -> dict:
     """Resume from the supplied parent and record the actual before/after metrics."""
     baseline = _baseline_module(dataset_key, "train")
@@ -46,6 +49,12 @@ def train_candidate(
         options = {objective: True}
     else:
         raise ValueError("Unsupported training objective for this dataset")
+    if dataset_key == "C":
+        options["flattener_factory"] = feature_flattener
+    if _observe_validation is not None:
+        if dataset_key != "C":
+            raise ValueError("Only C supports training-time validation reuse")
+        options["observe_validation"] = _observe_validation
     return baseline.train_run(
         dataset_key,
         train_path,
@@ -57,6 +66,21 @@ def train_candidate(
         stage_id=stage_id,
         **options,
     )
+
+
+def train_c_candidate_with_risk(train_path, validation_path, parent_checkpoint, candidate_dir, **options):
+    """Train C and return its risk on the same in-memory validation snapshot."""
+    risk = None
+
+    def observe(labels, before, after, names):
+        nonlocal risk
+        risk = _summarize_risk("C", labels, before, after, names)
+
+    report = train_candidate("C", train_path, validation_path, parent_checkpoint, candidate_dir,
+                             _observe_validation=observe, **options)
+    if risk is None:
+        raise RuntimeError("C training did not assess validation risk")
+    return report, risk
 
 
 def validation_risk(dataset_key, validation_path, parent_checkpoint, candidate_checkpoint):
@@ -121,7 +145,8 @@ def predict_inputs(dataset_key: str, checkpoint: Path, inputs: dict) -> list | d
         raise ValueError("Checkpoint must be a regular file")
     file_identity = (state.st_dev, state.st_ino, state.st_size, state.st_mtime_ns, state.st_ctime_ns)
     model = _prediction_model(dataset_key, path, file_identity)
-    outputs = baseline.predict(model, inputs)["outputs"]
+    flatten_input = feature_flattener(model.meta["paths"], baseline.flatten)
+    outputs = baseline.predict(model, inputs, flatten_input=flatten_input)["outputs"]
     if dataset_key == "A":
         # The SDK requires a unique winner. Keep the first class in baseline order on an exact tie.
         winner = max(outputs, key=lambda item: item["score"])

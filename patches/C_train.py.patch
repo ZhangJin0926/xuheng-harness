@@ -8,30 +8,68 @@
      from data import read_dataset, sha256
 +    from residual import fit_bounded_residual
  import numpy as np
-@@ -40,3 +42,4 @@
+@@ -21,4 +23,5 @@
+ 
+-def metrics(model, data):
+-    predicted = model.predict(data["x"])
++def metrics(model, data, *, predicted=None):
++    if predicted is None:
++        predicted = model.predict(data["x"])
+     expected = data["y"]
+@@ -40,3 +43,4 @@
  def train_run(profile, train_path, validation_path, output, *, resume=None, epochs=None,
 -              learning_rate=None, batch_size=None, seed=None, stage_id="baseline", label_provenance=None):
 +              learning_rate=None, batch_size=None, seed=None, stage_id="baseline", label_provenance=None,
-+              near_aware=False, bounded_residual=False):
++              near_aware=False, bounded_residual=False, observe_validation=None, flattener_factory=None):
      output = Path(output)
-@@ -89,2 +92,5 @@
-     validation_before = metrics(model, validation)
+@@ -61,4 +65,5 @@
+     classes = config.get("classes", [])
+-    train = read_dataset(train_path, config["task"], classes)
+-    validation = read_dataset(validation_path, config["task"], classes, train["paths"])
++    train = read_dataset(train_path, config["task"], classes, flattener_factory=flattener_factory)
++    validation = read_dataset(validation_path, config["task"], classes, train["paths"],
++                              flattener_factory=flattener_factory)
+     if set(train["ids"]) & set(validation["ids"]):
+@@ -88,9 +93,22 @@
+     initial_steps, initial_epochs = model.meta["steps"], model.meta["epochs"]
+-    validation_before = metrics(model, validation)
++    if observe_validation is not None and (not callable(observe_validation) or not resume or config["profile"] != "C"):
++        raise ValueError("Validation reuse requires a resumed C checkpoint and an observer")
++    prediction_before = model.predict(validation["x"]) if observe_validation is not None else None
++    validation_before = metrics(model, validation, predicted=prediction_before)
 +    if bounded_residual and (config["profile"] != "C" or near_aware):
 +        raise ValueError("bounded residual correction requires the C ordinary regression objective")
 +    objective = "bounded_residual" if bounded_residual else "near_aware" if near_aware else "baseline"
      started = time.monotonic()
-@@ -92,5 +98,9 @@
-     for _ in range(count):
+     records = []
+-    for _ in range(count):
 -        loss = model.fit(train["x"], train["y"], 1)[0]
+-        records.append({"epoch": model.meta["epochs"], "step": model.meta["steps"], "loss": loss,
+-                        "validation": metrics(model, validation)})
++    for epoch in range(count):
 +        loss = model.fit(train["x"], train["y"], 1, near_aware=near_aware)[0]
-         records.append({"epoch": model.meta["epochs"], "step": model.meta["steps"], "loss": loss,
-                         "validation": metrics(model, validation)})
++        record = {"epoch": model.meta["epochs"], "step": model.meta["steps"], "loss": loss}
++        if observe_validation is None or epoch < count - 1:
++            record["validation"] = metrics(model, validation)
++        records.append(record)
 +    if bounded_residual:
 +        model.meta.pop("bounded_residual", None)
 +        model.meta["bounded_residual"] = fit_bounded_residual(model, train["x"], train["y"])
-+        records[-1]["validation"] = metrics(model, validation)
++        if observe_validation is None:
++            records[-1]["validation"] = metrics(model, validation)
      duration = time.monotonic() - started
-@@ -119,5 +129,17 @@
+@@ -104,2 +122,10 @@
+         model.save(checkpoint)
++        if observe_validation is not None:
++            # Validate the exact saved candidate once. Both the report and the guard use these values.
++            evaluation_start = time.monotonic()
++            persisted = Model.load(checkpoint)
++            prediction_after = persisted.predict(validation["x"])
++            records[-1]["validation"] = metrics(persisted, validation, predicted=prediction_after)
++            duration += time.monotonic() - evaluation_start
++            observe_validation(validation["y"], prediction_before, prediction_after, classes)
+         report = {"format": "contest.cpu-baseline-report.v1", "profile": config["profile"], "task": config["task"],
+@@ -119,5 +145,17 @@
                        "learning_rate": model.meta["learning_rate"], "batch_size": model.meta["batch_size"],
 -                      "requested_epochs": count, "classes": model.meta["classes"]},
 -                  "source_sha256": {name: sha256((ROOT / name).read_bytes()) for name in ("model.py", "data.py", "train.py", "predict.py")},
@@ -51,11 +89,11 @@
 +                "adjustment_cycles": [-60, 12],
 +            }
          (staging / "training.json").write_text(json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2) + "\n")
-@@ -144,2 +166,3 @@
+@@ -144,2 +182,3 @@
      parser.add_argument("--stage-id", default="baseline")
 +    parser.add_argument("--bounded-residual", action="store_true", help="Fit bounded C correction from the training projection")
      parser.add_argument("--label-provenance", help="Required for B: JSON with status and method; declared approval is not verified here")
-@@ -150,3 +173,3 @@
+@@ -150,3 +189,3 @@
          epochs=args.epochs, learning_rate=args.learning_rate, batch_size=args.batch_size, seed=args.seed,
 -        stage_id=args.stage_id, label_provenance=args.label_provenance)
 +        stage_id=args.stage_id, label_provenance=args.label_provenance, bounded_residual=args.bounded_residual)

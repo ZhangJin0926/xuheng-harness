@@ -51,7 +51,7 @@ try {
         '--user', $runtimeUser, '--tmpfs', '/tmp:rw,noexec,nosuid,size=1g,mode=1777',
         '--mount', "type=bind,src=$temporarySource,dst=/verify,readonly",
         '--mount', "type=bind,src=$outputPath,dst=/result",
-        '--workdir', '/verify', '--entrypoint', 'python3'
+        '--env', 'VERIFY_INSTALLED_HARNESS=1', '--workdir', '/verify', '--entrypoint', 'python3'
     ) + $publicMounts + @(
         $Image, '-B', '-X', 'utf8', '/verify/tools/verify_contest_sdk.py',
         '--data-root', '/public-data', '--rounds', [string]$Rounds, '--output', '/result'
@@ -62,7 +62,7 @@ try {
     $reportPath = Join-Path $outputPath 'verification.json'
     $report = Get-Content -LiteralPath $reportPath -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable
     if ($report.rounds_per_dataset -ne $Rounds -or $report.datasets.Count -ne 3 -or
-        $report.real_model_calls -ne 0 -or $report.platform_trial_attempts -ne 0) {
+        -not $report.using_installed_image_entry -or $report.real_model_calls -ne 0 -or $report.platform_trial_attempts -ne 0) {
         throw 'The verification report does not match the requested offline run.'
     }
     Get-Item -LiteralPath $reportPath

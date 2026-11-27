@@ -42,7 +42,7 @@ $sandbox = @(
 
 Invoke-Docker version --format '{{.Server.Version}}'
 if (-not $SkipBuild) {
-    Invoke-Docker build --platform linux/amd64 -f (Join-Path $engineRoot 'Dockerfile.contest') -t $Image $engineRoot
+    Invoke-Docker build --provenance=false --platform linux/amd64 -f (Join-Path $engineRoot 'Dockerfile.contest') -t $Image $engineRoot
 }
 $platform = Invoke-Docker image inspect --format '{{.Os}}/{{.Architecture}}' $Image
 if ($platform -ne 'linux/amd64') {

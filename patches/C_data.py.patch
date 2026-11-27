@@ -2,7 +2,7 @@
 +++ b/contest_baselines/C/data.py
 @@ -1,2 +1,3 @@
  """Read only explicitly supplied public training/validation data."""
-+from functools import lru_cache
++from functools import lru_cache, partial
  import hashlib
 @@ -32,3 +33,7 @@
  
@@ -30,13 +30,25 @@
 -    visit(inputs, [], 0)
 +    visit(inputs, (), 0)
      if not values or len(values) > 4096:
-@@ -64,2 +69,4 @@
+@@ -56,3 +61,3 @@
+ 
+-def read_dataset(path, task, classes=None, expected_paths=None):
++def read_dataset(path, task, classes=None, expected_paths=None, *, flattener_factory=None):
+     path = Path(path)
+@@ -64,2 +69,7 @@
      paths = expected_paths
 +    # Rows repeat the same feature paths. Keep this cache local to one checked file.
 +    encode_path = lru_cache(maxsize=4096)(_encode_feature_path)
++    read_features = partial(flatten, encode_path=encode_path)
++    if paths is not None and flattener_factory is not None:
++        read_features = flattener_factory(paths, flatten)
      for number, line in enumerate(raw.decode("utf-8").splitlines(), 1):
-@@ -73,3 +80,3 @@
+@@ -73,5 +83,7 @@
              raise ValueError(f"line {number}: sample IDs must be nonempty and unique")
 -        current_paths, values = flatten(row["inputs"])
-+        current_paths, values = flatten(row["inputs"], encode_path=encode_path)
++        current_paths, values = read_features(row["inputs"])
          if paths is None:
+             paths = current_paths
++            if flattener_factory is not None:
++                read_features = flattener_factory(paths, flatten)
+         if current_paths != paths:

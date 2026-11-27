@@ -8,7 +8,8 @@ from pathlib import Path
 from tempfile import mkdtemp
 
 from contest_harness import HarnessError
-from evo_engine.contest_model import predict_inputs, train_candidate, validation_risk
+from evo_engine.contest_model import predict_inputs, train_c_candidate_with_risk, train_candidate, validation_risk
+from evo_engine.review_protocol import compact_message, current_metric_improved
 
 TASKS = ("classification", "regression")
 WORKSPACE_ROOT = Path("/workspace")
@@ -156,6 +157,18 @@ def _experiment_context(parent_digest, train_path, validation_path):
     return experiment, projection
 
 
+def _confirm_c_projection(report, projection, validation_path):
+    fingerprints = [report[name].removeprefix("sha256:") for name in ("train_sha256", "validation_sha256")]
+    actual_projection = hashlib.sha256(" ".join(fingerprints).encode("ascii")).hexdigest()
+    try:
+        with validation_path.open("rb") as stream:
+            current_validation = hashlib.file_digest(stream, "sha256").hexdigest()
+    except OSError as exc:
+        raise HarnessError("VALIDATION_PROJECTION_CHANGED") from exc
+    if actual_projection != projection or current_validation != fingerprints[-1]:
+        raise HarnessError("VALIDATION_PROJECTION_CHANGED")
+
+
 def _preferred_tried(history, attempts, recipe, projection):
     return any(item.get("recipe") == recipe and item.get("projection_context") == projection
                for item in attempts) or any(
@@ -196,29 +209,12 @@ def _history_context(history):
     return records
 
 
-def _decision_message(summary):
-    return [
-        {
-            "role": "system",
-            "content": (
-                "You are the experiment reviewer for a CPU industrial model. "
-                "Use current platform validation measurements and prior experiments. "
-                "Select the candidate only if the same-stage primary metric improves and risk passes. "
-                "Keep the parent when either measure is missing. Return JSON only, "
-                '{"selection":"candidate"} or {"selection":"parent"}. A short reason is optional.'
-            ),
-        },
-        {"role": "user", "content": json.dumps(summary, ensure_ascii=False, allow_nan=False)},
-    ]
-
-
 def _select(advice, parent, candidate, direction, risk):
     if parent is None or candidate is None:
         return "parent", "Kept the parent because the platform did not supply both comparable metrics."
     if not advice:
         return "parent", "Kept the parent because the model reply did not match the decision schema."
-    improvement = candidate - parent if direction == "higher" else parent - candidate
-    if improvement <= 1e-9:
+    if not current_metric_improved(parent, candidate, direction):
         return "parent", "Kept the parent because the same-stage primary metric did not improve."
     if not risk["passes"]:
         return "parent", f"Kept the parent because the validation risk guard failed: {risk['guard']}."
@@ -249,19 +245,22 @@ def train(rnd):
     learning_rate = base_lr * factor
     objective = OBJECTIVES.get(recipe, "baseline")
     candidate_dir = work / "candidate"
-    report = train_candidate(
-        rnd.dataset_key, train_path, validation_path,
-        parent, candidate_dir, epochs=epochs, learning_rate=learning_rate,
-        stage_id=rnd.stage_id or f"round-{rnd.round_index}",
-        objective=objective,
-    )
+    paths = (train_path, validation_path, parent, candidate_dir)
+    options = {"epochs": epochs, "learning_rate": learning_rate,
+               "stage_id": rnd.stage_id or f"round-{rnd.round_index}", "objective": objective}
+    if rnd.dataset_key == "C":
+        report, risk = train_c_candidate_with_risk(*paths, **options)
+        _confirm_c_projection(report, projection, validation_path)
+    else:
+        report = train_candidate(rnd.dataset_key, *paths, **options)
     if report["parent_checkpoint_sha256"] != parent_digest or report["final_steps"] <= report["initial_steps"]:
         raise HarnessError("CONTINUATION_NOT_VERIFIED")
     artifact_bytes = sum(path.stat().st_size for path in candidate_dir.iterdir() if path.is_file())
     if artifact_bytes > ARTIFACT_LIMIT:
         raise HarnessError("ARTIFACT_TOO_LARGE")
 
-    risk = validation_risk(rnd.dataset_key, validation_path, parent, candidate_dir / "checkpoint.npz")
+    if rnd.dataset_key != "C":
+        risk = validation_risk(rnd.dataset_key, validation_path, parent, candidate_dir / "checkpoint.npz")
     hypothesis = f"Recipe {recipe + 1} could improve {metric} without increasing the measured risk."
     change = f"Continued Adam from the supplied parent for {epochs} epoch(s) at learning rate {learning_rate}."
     change += OBJECTIVE_CHANGES.get(objective, "")
@@ -302,10 +301,13 @@ def train(rnd):
         "history": _history_context(history),
     }
     receipt = rnd.model(
-        _decision_message(evidence), max_tokens=min(256, rnd.max_output_tokens), temperature=0,
+        compact_message(evidence), max_tokens=min(64, rnd.max_output_tokens), temperature=0,
         enable_thinking=False, response_format={"type": "json_object"},
     )
-    advice = _response(receipt.text)
+    choices = receipt.response.get("choices")
+    first_choice = choices[0] if isinstance(choices, list) and choices else None
+    finish_reason = first_choice.get("finish_reason") if isinstance(first_choice, dict) else None
+    advice = _response(receipt.text) if finish_reason == "stop" else {}
     selection, reason = _select(advice, parent_value, candidate_value, direction, risk)
     policy = {"dataset_key": rnd.dataset_key, "round_index": rnd.round_index,
               "attempts": [*attempts[-9:], {"context": context, "recipe": recipe,
@@ -316,9 +318,6 @@ def train(rnd):
     usage = receipt.response.get("usage")
     if not isinstance(usage, dict):
         usage = {}
-    choices = receipt.response.get("choices")
-    first_choice = choices[0] if isinstance(choices, list) and choices else None
-    finish_reason = first_choice.get("finish_reason") if isinstance(first_choice, dict) else None
     final_configuration = {
         **configuration, "parent_value": parent_value, "candidate_value": candidate_value,
         "selection": selection, "model_recommendation": advice.get("selection"),

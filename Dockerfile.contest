@@ -1,5 +1,7 @@
 FROM python:3.12-slim-bookworm
 
+LABEL org.opencontainers.image.version="runtime-r32-20261127"
+
 WORKDIR /app
 COPY requirements-contest.txt /opt/requirements-contest.txt
 COPY vendor/contest-harness-sdk-1.0.4/pyproject.toml vendor/contest-harness-sdk-1.0.4/README.md /opt/contest-harness/

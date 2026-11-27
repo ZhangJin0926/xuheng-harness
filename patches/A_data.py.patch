@@ -1,0 +1,28 @@
+--- a/contest_baselines/A/data.py
++++ b/contest_baselines/A/data.py
+@@ -32,3 +32,7 @@
+ 
+-def flatten(inputs):
++def _encode_feature_path(path):
++    return json.dumps(path, ensure_ascii=False, separators=(",", ":"))
++
++
++def flatten(inputs, *, encode_path=_encode_feature_path):
+     paths, values = [], []
+@@ -41,8 +45,8 @@
+                     raise ValueError("target-derived input field is not allowed")
+-                visit(value[key], path + [("key", key)], depth + 1)
++                visit(value[key], path + (("key", key),), depth + 1)
+         elif isinstance(value, list):
+             for index, child in enumerate(value):
+-                visit(child, path + [("index", index)], depth + 1)
++                visit(child, path + (("index", index),), depth + 1)
+         elif isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
+-            paths.append(json.dumps(path, ensure_ascii=False, separators=(",", ":")))
++            paths.append(encode_path(path))
+             values.append(float(value))
+@@ -50,3 +54,3 @@
+             raise ValueError("model inputs must contain finite numeric features only")
+-    visit(inputs, [], 0)
++    visit(inputs, (), 0)
+     if not values or len(values) > 4096:

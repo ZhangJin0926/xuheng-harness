@@ -63,6 +63,14 @@ def _sensors(width, setting):
 
 
 def _transform(x, setting, sensors, global_median, mode_medians):
+    if len(x) == 1:
+        row = x[0]
+        offset = mode_medians.get(np.rint(row[setting]), global_median)
+        with np.errstate(over="ignore", invalid="ignore"):
+            transformed = np.concatenate((row, row[sensors] - offset))[None, :]
+        if not np.isfinite(transformed).all():
+            raise ValueError("Operating normalization produced nonfinite features")
+        return transformed
     modes = np.rint(x[:, setting])
     offsets = np.broadcast_to(global_median, (len(x), len(sensors))).copy()
     for mode, median in mode_medians.items():
@@ -218,6 +226,19 @@ def fit_bounded_residual(model, x, y):
     return payload
 
 
+def _estimate_one(features, residual):
+    row = _transform(features, residual.setting, residual.sensors,
+                     residual.global_median, residual.mode_medians)[0]
+    positions = residual.roots
+    for _ in range(residual.depths):
+        smaller = row[residual.features[positions]] <= residual.thresholds[positions]
+        positions = np.where(smaller, residual.left[positions], residual.right[positions])
+    terms = np.empty(len(residual.roots) + 1, dtype=np.float64)
+    terms[0] = residual.bias
+    terms[1:] = residual.values[positions]
+    return np.cumsum(terms)[-1:]
+
+
 def residual_adjustment(model, x):
     """Apply only the residual correction. The caller clamps the final RUL to zero."""
     features = _matrix(x, len(model.meta["paths"]))
@@ -229,6 +250,8 @@ def residual_adjustment(model, x):
         validate_bounded_residual(model)
         cache = model._bounded_residual_cache
     residual = cache[1]
+    if len(features) == 1:
+        return np.clip(_estimate_one(features, residual), -_DOWN, _UP)
     estimates = np.empty(len(features), dtype=np.float64)
     for start in range(0, len(features), _BLOCK_ROWS):
         block = _transform(features[start:start + _BLOCK_ROWS], residual.setting, residual.sensors,
@@ -242,5 +265,6 @@ def residual_adjustment(model, x):
         terms[:, 0] = residual.bias
         terms[:, 1:] = residual.values[positions]
         # Match scikit-learn's sequential order of adding each tree to the bias.
-        estimates[start:start + len(block)] = np.cumsum(terms, axis=1)[:, -1]
+        np.add.accumulate(terms, axis=1, out=terms)
+        estimates[start:start + len(block)] = terms[:, -1]
     return np.clip(estimates, -_DOWN, _UP)
