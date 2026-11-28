@@ -366,7 +366,6 @@ def train(rnd):
             forest_contexts = [*forest_contexts, context]
         policy["b_forest_contexts"] = list(dict.fromkeys(forest_contexts))[-10:]
     (state / "policy.json").write_text(json.dumps(policy) + "\n", encoding="utf-8")
-    rnd.save_state(state)
 
     usage = receipt.response.get("usage")
     if not isinstance(usage, dict):
@@ -379,7 +378,13 @@ def train(rnd):
         "model_usage": {key: _number(usage.get(key)) for key in ("prompt_tokens", "completion_tokens", "total_tokens")},
     }
     selected = submission["artifact_id"] if selection == "candidate" else rnd.parent.artifact_id
-    record_round(rnd.dataset_key, rnd.round_index, final_configuration, risk["evaluated"], evidence["risk_passes"])
+    final_configuration["experiment_recording"] = record_round(
+        rnd.dataset_key, rnd.round_index, final_configuration, risk["evaluated"], evidence["risk_passes"],
+        state_dir=state, limits=rnd.limits, risk=risk,
+        parent_metrics=parent_summary, candidate_metrics=candidate_summary,
+        selected_artifact_id=selected,
+    )
+    rnd.save_state(state)
     rnd.finish(
         selected_artifact_id=selected, hypothesis=hypothesis, change_summary=change,
         reason=reason, configuration=final_configuration, seed=report["seed"],

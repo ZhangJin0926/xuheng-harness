@@ -73,6 +73,7 @@ def worker_env(root, *, parent=None, model=None):
     )
     env = {key: os.environ[key] for key in pass_through if key in os.environ}
     env.update(
+        XUHENG_RECORDING_ORIGIN="local_sdk_test_fixed_stub",
         PYTHONPATH=os.pathsep.join(map(str, (ENGINE, ENGINE / "src", SDK))),
         VERIFY_INSTALLED_HARNESS="1" if INSTALLED else "0",
         PYTHONUTF8="1",
