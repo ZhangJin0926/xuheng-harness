@@ -59,7 +59,7 @@ def main(args):
     os.environ["TEST_STUB_MODE"] = args.stub
     host_file = HERE / "testing/evidence_host.py"
     inputs = {"driver": sha(Path(__file__)), "test_host": sha(host_file),
-              "preregistration": sha(HERE / "00_功能实验预注册.md")}
+              "preregistration": sha(HERE / "00_组合验证方案.md")}
     source_fingerprints = hashes(source)
     dump(output / "00_locked_inputs.json", {"source": str(source), "source_sha256": source_fingerprints,
         "test_inputs_sha256": inputs, "datasets": args.datasets, "rounds_per_dataset": 10, "stub": args.stub,
@@ -89,7 +89,7 @@ def main(args):
                 meta = json.loads(str(checkpoint["metadata"]))
                 payload = meta.get("bounded_forest")
             cache[name] = {"values": values, "checkpoint_sha256": module.digest((directory / "checkpoint.npz").read_bytes()),
-                "checkpoint_bytes": (directory / "checkpoint.npz").stat().st_size,
+                "checkpoint_bytes": (directory / "checkpoint.npz").stat().st_size, "local_checkpoint_path": directory / "checkpoint.npz",
                 "forest_sha256": hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest() if payload is not None else None,
                 "forest_trees": len(payload["trees"]) if payload else 0,
                 "steps": meta["steps"], "epochs": meta["epochs"]}
@@ -154,6 +154,12 @@ def main(args):
                     "test_host": row.get("test_host_diagnostics", {})}
                 steps.append(step)
                 previous_id = selected_id
+            if key == "C":
+                retained = output / "local_selected_models" / key
+                retained.mkdir(parents=True)
+                retained_checkpoint = retained / "checkpoint.npz"
+                retained_checkpoint.write_bytes(cache[key, previous_id]["local_checkpoint_path"].read_bytes())
+                assert module.digest(retained_checkpoint.read_bytes()) == steps[-1]["selected_sha256"]
             lineage[key] = steps
             results[key] = {"verification": result, "lineage": steps,
                 "resource_observations": {"wall_seconds": perf_counter() - begin,

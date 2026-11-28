@@ -103,7 +103,7 @@ def main():
             raw = apply_patch(raw, (repository/patch).read_bytes())
         if sha(raw) != expected:
             raise ValueError('research control mismatch: ' + name)
-        target = output/'research_tests'/'native_runtime'/name
+        target = output/manifest.get('control_prefix', 'research_tests/native_runtime/')/name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(raw)
     verified = []

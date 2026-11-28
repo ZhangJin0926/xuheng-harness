@@ -1,0 +1,11 @@
+--- candidate/contest_baselines/C/model.py
++++ control/contest_baselines/C/model.py
+@@ -20,8 +20,2 @@
+     from residual import residual_adjustment, validate_bounded_residual
+-
+-try:
+-    from .native_prediction import adjustment as residual_adjustment
+-except (ImportError, OSError):
+-    # Portable source checkouts use the already imported NumPy version.
+-    pass
+ 
