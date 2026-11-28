@@ -255,12 +255,14 @@ def state_usage(state, limits):
 
 def _write_atomic(path, data):
     temporary = path.with_name("." + path.name + ".pending")
+    created = False
     try:
         with temporary.open("xb") as file:
+            created = True
             file.write(data); file.flush(); os.fsync(file.fileno())
         os.replace(temporary, path)
     finally:
-        if temporary.exists(): temporary.unlink()
+        if created and temporary.exists(): temporary.unlink()
 
 
 def _native_round(record, directory, state):

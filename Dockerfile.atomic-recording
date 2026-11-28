@@ -1,0 +1,3 @@
+FROM xuheng-harness:b-bounded-c-fused-recorded-20261128
+COPY src/evo_engine/swan_records.py /app/src/evo_engine/swan_records.py
+LABEL org.opencontainers.image.version="b-bounded-c-fused-recorded-atomic-20261128"
