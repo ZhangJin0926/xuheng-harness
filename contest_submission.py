@@ -8,8 +8,10 @@ from pathlib import Path
 from tempfile import mkdtemp
 
 from contest_harness import HarnessError
-from evo_engine.contest_model import predict_inputs, train_c_candidate_with_risk, train_candidate, validation_risk
+from evo_engine.contest_model import predict_inputs, train_candidate_with_risk
 from evo_engine.review_protocol import compact_message, current_metric_improved
+from evo_engine.strategy_catalog import review_hint
+from evo_engine.swan_records import record_round
 
 TASKS = ("classification", "regression")
 WORKSPACE_ROOT = Path("/workspace")
@@ -157,7 +159,7 @@ def _experiment_context(parent_digest, train_path, validation_path):
     return experiment, projection
 
 
-def _confirm_c_projection(report, projection, validation_path):
+def _confirm_projection(report, projection, validation_path):
     fingerprints = [report[name].removeprefix("sha256:") for name in ("train_sha256", "validation_sha256")]
     actual_projection = hashlib.sha256(" ".join(fingerprints).encode("ascii")).hexdigest()
     try:
@@ -216,6 +218,8 @@ def _select(advice, parent, candidate, direction, risk):
         return "parent", "Kept the parent because the model reply did not match the decision schema."
     if not current_metric_improved(parent, candidate, direction):
         return "parent", "Kept the parent because the same-stage primary metric did not improve."
+    if not risk["evaluated"]:
+        return "parent", "Kept the parent because the validation slice had insufficient risk evidence."
     if not risk["passes"]:
         return "parent", f"Kept the parent because the validation risk guard failed: {risk['guard']}."
     suffix = f" {advice['reason']}" if advice.get("reason") else ""
@@ -248,19 +252,14 @@ def train(rnd):
     paths = (train_path, validation_path, parent, candidate_dir)
     options = {"epochs": epochs, "learning_rate": learning_rate,
                "stage_id": rnd.stage_id or f"round-{rnd.round_index}", "objective": objective}
-    if rnd.dataset_key == "C":
-        report, risk = train_c_candidate_with_risk(*paths, **options)
-        _confirm_c_projection(report, projection, validation_path)
-    else:
-        report = train_candidate(rnd.dataset_key, *paths, **options)
+    report, risk = train_candidate_with_risk(rnd.dataset_key, *paths, **options)
+    _confirm_projection(report, projection, validation_path)
     if report["parent_checkpoint_sha256"] != parent_digest or report["final_steps"] <= report["initial_steps"]:
         raise HarnessError("CONTINUATION_NOT_VERIFIED")
     artifact_bytes = sum(path.stat().st_size for path in candidate_dir.iterdir() if path.is_file())
     if artifact_bytes > ARTIFACT_LIMIT:
         raise HarnessError("ARTIFACT_TOO_LARGE")
 
-    if rnd.dataset_key != "C":
-        risk = validation_risk(rnd.dataset_key, validation_path, parent, candidate_dir / "checkpoint.npz")
     hypothesis = f"Recipe {recipe + 1} could improve {metric} without increasing the measured risk."
     change = f"Continued Adam from the supplied parent for {epochs} epoch(s) at learning rate {learning_rate}."
     change += OBJECTIVE_CHANGES.get(objective, "")
@@ -294,12 +293,15 @@ def train(rnd):
     evidence = {
         "dataset": rnd.dataset_key, "round": rnd.round_index, "metric": metric, "direction": direction,
         "parent_value": parent_value, "candidate_value": candidate_value,
-        "risk_passes": risk["passes"], "risk_evaluated": risk["evaluated"], "risk_guard": risk["guard"],
+        "risk_passes": risk["evaluated"] and risk["passes"], "risk_evaluated": risk["evaluated"],
+        "risk_guard": risk["guard"],
         "nasa_checked": risk.get("nasa", {}).get("evaluated", False),
         "experiment": {"recipe": recipe, "epochs": epochs, "learning_rate": learning_rate,
                        "objective": configuration["objective"]},
         "history": _history_context(history),
     }
+    if os.environ.get("XUHENG_INCLUDE_STRATEGY_HINT") == "1":
+        evidence["strategy_hint"] = review_hint(rnd.dataset_key, evidence["risk_passes"])
     receipt = rnd.model(
         compact_message(evidence), max_tokens=min(64, rnd.max_output_tokens), temperature=0,
         enable_thinking=False, response_format={"type": "json_object"},
@@ -326,6 +328,7 @@ def train(rnd):
         "model_usage": {key: _number(usage.get(key)) for key in ("prompt_tokens", "completion_tokens", "total_tokens")},
     }
     selected = submission["artifact_id"] if selection == "candidate" else rnd.parent.artifact_id
+    record_round(rnd.dataset_key, rnd.round_index, final_configuration, risk["evaluated"], evidence["risk_passes"])
     rnd.finish(
         selected_artifact_id=selected, hypothesis=hypothesis, change_summary=change,
         reason=reason, configuration=final_configuration, seed=report["seed"],

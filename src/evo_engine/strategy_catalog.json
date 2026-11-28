@@ -1,0 +1,14 @@
+{
+  "A": {
+    "hint": "For gas drift, assess class confusion and protect rare-class recall. Require validation improvement and the measured safety gate.",
+    "source": "https://arxiv.org/abs/2507.17071"
+  },
+  "B": {
+    "hint": "For bearing RUL, protect against high overestimates near failure and check supported groups before choosing an update.",
+    "source": "https://www.nature.com/articles/s41598-026-49358-6"
+  },
+  "C": {
+    "hint": "For engine RUL, check condition-specific regression errors, near-failure overestimation and asymmetric NASA error.",
+    "source": "https://doi.org/10.36001/ijphm.2026.v17i1.4724"
+  }
+}

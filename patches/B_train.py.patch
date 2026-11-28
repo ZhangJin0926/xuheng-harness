@@ -1,17 +1,51 @@
 --- a/contest_baselines/B/train.py
 +++ b/contest_baselines/B/train.py
-@@ -40,3 +40,4 @@
+@@ -21,4 +21,5 @@
+ 
+-def metrics(model, data):
+-    predicted = model.predict(data["x"])
++def metrics(model, data, *, predicted=None):
++    if predicted is None:
++        predicted = model.predict(data["x"])
+     expected = data["y"]
+@@ -40,3 +41,4 @@
  def train_run(profile, train_path, validation_path, output, *, resume=None, epochs=None,
 -              learning_rate=None, batch_size=None, seed=None, stage_id="baseline", label_provenance=None):
 +              learning_rate=None, batch_size=None, seed=None, stage_id="baseline", label_provenance=None,
-+              phase_balanced=False):
++              phase_balanced=False, observe_validation=None):
      output = Path(output)
-@@ -99,3 +100,3 @@
-     for _ in range(count):
+@@ -95,9 +97,14 @@
+     initial_steps, initial_epochs = model.meta["steps"], model.meta["epochs"]
+-    validation_before = metrics(model, validation)
++    if observe_validation is not None and (not callable(observe_validation) or not resume or not bearing_rul):
++        raise ValueError("Validation reuse requires a resumed B remaining-life checkpoint and an observer")
++    prediction_before = model.predict(validation["x"]) if observe_validation is not None else None
++    validation_before = metrics(model, validation, predicted=prediction_before)
+     started = time.monotonic()
+     records = []
+-    for _ in range(count):
 -        loss = model.fit(train["x"], train["y"], 1)[0]
+-        records.append({"epoch": model.meta["epochs"], "step": model.meta["steps"], "loss": loss,
+-                        "validation": metrics(model, validation)})
++    for epoch in range(count):
 +        loss = model.fit(train["x"], train["y"], 1, phase_balanced=phase_balanced)[0]
-         records.append({"epoch": model.meta["epochs"], "step": model.meta["steps"], "loss": loss,
-@@ -126,3 +127,4 @@
++        record = {"epoch": model.meta["epochs"], "step": model.meta["steps"], "loss": loss}
++        if observe_validation is None or epoch < count - 1:
++            record["validation"] = metrics(model, validation)
++        records.append(record)
+     duration = time.monotonic() - started
+@@ -111,2 +118,10 @@
+         model.save(checkpoint)
++        if observe_validation is not None:
++            # The metrics and risk guard evaluate the exact persisted candidate.
++            evaluation_start = time.monotonic()
++            persisted = Model.load(checkpoint)
++            prediction_after = persisted.predict(validation["x"])
++            records[-1]["validation"] = metrics(persisted, validation, predicted=prediction_after)
++            duration += time.monotonic() - evaluation_start
++            observe_validation(validation["y"], prediction_before, prediction_after, classes)
+         report = {"format": "contest.cpu-baseline-report.v1", "profile": config["profile"], "task": config["task"],
+@@ -126,3 +141,4 @@
                        "learning_rate": model.meta["learning_rate"], "batch_size": model.meta["batch_size"],
 -                      "requested_epochs": count, "classes": model.meta["classes"]},
 +                      "requested_epochs": count, "classes": model.meta["classes"],

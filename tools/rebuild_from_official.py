@@ -1,4 +1,4 @@
-"""Reconstruct the exact frozen R32 source using separately authorized official archives."""
+"""Reconstruct the frozen source version in this repository using separately authorized official archives."""
 import argparse
 import hashlib
 import json

@@ -2,8 +2,8 @@
 [CmdletBinding()]
 param(
     [string]$Image = 'xuheng-harness:contest',
-    [string]$Archive = (Join-Path $PSScriptRoot '../../下一阶段提交/02_企业赛交付版/07_项目源代码_v2.zip'),
-    [string]$DataRoot = (Join-Path $PSScriptRoot '../data'),
+    [Parameter(Mandatory)][string]$Archive,
+    [Parameter(Mandatory)][string]$DataRoot,
     [ValidateRange(2, 10)][int]$Rounds = 2,
     [Parameter(Mandatory)][string]$Output
 )
