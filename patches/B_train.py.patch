@@ -1,19 +1,80 @@
 --- a/contest_baselines/B/train.py
 +++ b/contest_baselines/B/train.py
-@@ -40,3 +40,4 @@
+@@ -18,2 +18,7 @@
+ 
++try:
++    from .bounded_forest import KEY as FOREST_KEY, fit_bounded_forest
++except ImportError:
++    from bounded_forest import KEY as FOREST_KEY, fit_bounded_forest
++
+ ROOT = Path(__file__).resolve().parent
+@@ -21,4 +26,5 @@
+ 
+-def metrics(model, data):
+-    predicted = model.predict(data["x"])
++def metrics(model, data, *, predicted=None):
++    if predicted is None:
++        predicted = model.predict(data["x"])
+     expected = data["y"]
+@@ -40,3 +46,4 @@
  def train_run(profile, train_path, validation_path, output, *, resume=None, epochs=None,
 -              learning_rate=None, batch_size=None, seed=None, stage_id="baseline", label_provenance=None):
 +              learning_rate=None, batch_size=None, seed=None, stage_id="baseline", label_provenance=None,
-+              phase_balanced=False):
++              phase_balanced=False, observe_validation=None, bounded_forest=False):
      output = Path(output)
-@@ -99,3 +100,3 @@
-     for _ in range(count):
+@@ -95,9 +102,22 @@
+     initial_steps, initial_epochs = model.meta["steps"], model.meta["epochs"]
+-    validation_before = metrics(model, validation)
++    if observe_validation is not None and (not callable(observe_validation) or not resume or not bearing_rul):
++        raise ValueError("Validation reuse requires a resumed B remaining-life checkpoint and an observer")
++    prediction_before = model.predict(validation["x"]) if observe_validation is not None else None
++    validation_before = metrics(model, validation, predicted=prediction_before)
++    inherited_forest = FOREST_KEY in model.meta
++    if bounded_forest and (not resume or not bearing_rul or phase_balanced or inherited_forest):
++        raise ValueError("A new B forest requires a resumed ordinary B continuation without an inherited forest")
+     started = time.monotonic()
+     records = []
+-    for _ in range(count):
 -        loss = model.fit(train["x"], train["y"], 1)[0]
+-        records.append({"epoch": model.meta["epochs"], "step": model.meta["steps"], "loss": loss,
+-                        "validation": metrics(model, validation)})
++    for epoch in range(count):
 +        loss = model.fit(train["x"], train["y"], 1, phase_balanced=phase_balanced)[0]
-         records.append({"epoch": model.meta["epochs"], "step": model.meta["steps"], "loss": loss,
-@@ -126,3 +127,4 @@
++        record = {"epoch": model.meta["epochs"], "step": model.meta["steps"], "loss": loss}
++        if observe_validation is None or epoch < count - 1:
++            record["validation"] = metrics(model, validation)
++        records.append(record)
++    if bounded_forest:
++        model.meta[FOREST_KEY] = fit_bounded_forest(model, train["x"], train["y"])
++        model.validate()
++        if observe_validation is None:
++            records[-1]["validation"] = metrics(model, validation)
+     duration = time.monotonic() - started
+@@ -111,2 +131,10 @@
+         model.save(checkpoint)
++        if observe_validation is not None:
++            # The metrics and risk guard evaluate the exact persisted candidate.
++            evaluation_start = time.monotonic()
++            persisted = Model.load(checkpoint)
++            prediction_after = persisted.predict(validation["x"])
++            records[-1]["validation"] = metrics(persisted, validation, predicted=prediction_after)
++            duration += time.monotonic() - evaluation_start
++            observe_validation(validation["y"], prediction_before, prediction_after, classes)
+         report = {"format": "contest.cpu-baseline-report.v1", "profile": config["profile"], "task": config["task"],
+@@ -126,4 +154,5 @@
                        "learning_rate": model.meta["learning_rate"], "batch_size": model.meta["batch_size"],
 -                      "requested_epochs": count, "classes": model.meta["classes"]},
+-                  "source_sha256": {name: sha256((ROOT / name).read_bytes()) for name in ("model.py", "data.py", "train.py", "predict.py")},
 +                      "requested_epochs": count, "classes": model.meta["classes"],
 +                      "objective": "phase_balanced" if phase_balanced else "baseline"},
-                   "source_sha256": {name: sha256((ROOT / name).read_bytes()) for name in ("model.py", "data.py", "train.py", "predict.py")},
++                  "source_sha256": {name: sha256((ROOT / name).read_bytes()) for name in ("model.py", "data.py", "train.py", "predict.py", "bounded_forest.py")},
+                   "label_provenance": provenance, "created_at": datetime.now(timezone.utc).isoformat()}
+@@ -132,2 +161,8 @@
+                 target_definition="(last_snapshot - current_snapshot) * 1 minute; last observed snapshot has RUL 0")
++            report["configuration"]["bounded_forest"] = {
++                "fitted_this_round": bool(bounded_forest), "inherited": inherited_forest,
++                "present": FOREST_KEY in model.meta, "trees": 220 if FOREST_KEY in model.meta else 0,
++                "prediction_inputs": "current_sample_vibration_only",
++                "single_layer_limit": True,
++            }
+         (staging / "training.json").write_text(json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2) + "\n")

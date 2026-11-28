@@ -36,6 +36,7 @@ def train_candidate(
     stage_id: str,
     objective: str = "baseline",
     _observe_validation=None,
+    bounded_forest: bool = False,
 ) -> dict:
     """Resume from the supplied parent and record the actual before/after metrics."""
     baseline = _baseline_module(dataset_key, "train")
@@ -52,9 +53,11 @@ def train_candidate(
     if dataset_key == "C":
         options["flattener_factory"] = feature_flattener
     if _observe_validation is not None:
-        if dataset_key != "C":
-            raise ValueError("Only C supports training-time validation reuse")
         options["observe_validation"] = _observe_validation
+    if bounded_forest:
+        if dataset_key != "B" or objective != "baseline":
+            raise ValueError("A new bounded B forest requires the ordinary B continuation")
+        options["bounded_forest"] = True
     return baseline.train_run(
         dataset_key,
         train_path,
@@ -68,18 +71,18 @@ def train_candidate(
     )
 
 
-def train_c_candidate_with_risk(train_path, validation_path, parent_checkpoint, candidate_dir, **options):
-    """Train C and return its risk on the same in-memory validation snapshot."""
+def train_candidate_with_risk(dataset_key, train_path, validation_path, parent_checkpoint, candidate_dir, **options):
+    """Train and measure the loaded parent and saved candidate on one validation snapshot."""
     risk = None
 
     def observe(labels, before, after, names):
         nonlocal risk
-        risk = _summarize_risk("C", labels, before, after, names)
+        risk = _summarize_risk(dataset_key, labels, before, after, names)
 
-    report = train_candidate("C", train_path, validation_path, parent_checkpoint, candidate_dir,
+    report = train_candidate(dataset_key, train_path, validation_path, parent_checkpoint, candidate_dir,
                              _observe_validation=observe, **options)
     if risk is None:
-        raise RuntimeError("C training did not assess validation risk")
+        raise RuntimeError("Training did not assess validation risk")
     return report, risk
 
 

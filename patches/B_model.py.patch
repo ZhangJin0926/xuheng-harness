@@ -1,16 +1,28 @@
 --- a/contest_baselines/B/model.py
 +++ b/contest_baselines/B/model.py
-@@ -97,3 +97,3 @@
+@@ -15,2 +15,7 @@
+ import numpy as np
++
++try:
++    from .bounded_forest import validate_bounded_forest, forest_prediction
++except ImportError:
++    from bounded_forest import validate_bounded_forest, forest_prediction
+ 
+@@ -87,2 +92,3 @@
+             raise ValueError("invalid Adam second moment")
++        validate_bounded_forest(self)
+ 
+@@ -97,3 +103,3 @@
  
 -    def fit(self, x, y, epochs):
 +    def fit(self, x, y, epochs, *, phase_balanced=False):
          if type(epochs) is not int or not 1 <= epochs <= 10000:
-@@ -106,2 +106,4 @@
+@@ -106,2 +112,4 @@
          else:
 +            if phase_balanced:
 +                raise ValueError("lifetime-phase weights require a regression model")
              if np.any(y < 0) or np.any(y >= len(self.meta["classes"])):
-@@ -109,2 +111,9 @@
+@@ -109,2 +117,9 @@
              target = y
 +        weights = None
 +        if phase_balanced:
@@ -20,7 +32,7 @@
 +            weights = weight[phases]
 +            weights = np.clip(weights / weights.mean(), .65, 1.6)
          epoch_losses = []
-@@ -129,4 +138,9 @@
+@@ -129,4 +144,9 @@
                      error = logits[:, 0] - expected
 -                    loss_sum += float(np.sum(error ** 2))
 -                    delta = (2 * error / len(indices))[:, None]
@@ -32,8 +44,14 @@
 +                        loss_sum += float(np.sum(error ** 2))
 +                        delta = (2 * error / len(indices))[:, None]
                  gradients = {"w2": hidden.T @ delta, "b2": delta.sum(axis=0)}
-@@ -148,3 +162,3 @@
+@@ -148,3 +168,3 @@
              self.meta["epochs"] += 1
 -            epoch_losses.append(loss_sum / len(x))
 +            epoch_losses.append(loss_sum / (weights.sum() if phase_balanced else len(x)))
          self.validate()
+@@ -158,3 +178,4 @@
+             return result / result.sum(axis=1, keepdims=True)
+-        return np.maximum(0, logits[:, 0] * self.meta["target_scale"] + self.meta["target_mean"])
++        base = np.maximum(0, logits[:, 0] * self.meta["target_scale"] + self.meta["target_mean"])
++        return forest_prediction(self, x, base)
+ 

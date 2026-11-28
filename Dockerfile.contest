@@ -1,6 +1,6 @@
 FROM python:3.12-slim-bookworm
 
-LABEL org.opencontainers.image.version="runtime-r32-20261127"
+LABEL org.opencontainers.image.version="ab-validation-reuse-20261128"
 
 WORKDIR /app
 COPY requirements-contest.txt /opt/requirements-contest.txt
@@ -9,6 +9,7 @@ COPY vendor/contest-harness-sdk-1.0.4/contest_harness/ /opt/contest-harness/cont
 RUN python3 -m pip install --no-cache-dir --only-binary=:all: -r /opt/requirements-contest.txt \
     && python3 -m pip install --no-cache-dir --no-deps /opt/contest-harness \
     && install -d -o 65534 -g 65534 /workspace
+RUN --mount=type=cache,target=/root/.cache/pip python3 -m pip install swanlab==0.10.5
 
 COPY vendor/contest-harness-sdk-1.0.4/template/harness.py /app/harness.py
 COPY contest_submission.py /app/contest_submission.py

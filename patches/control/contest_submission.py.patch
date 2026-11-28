@@ -1,0 +1,71 @@
+--- candidate/contest_submission.py
++++ control/contest_submission.py
+@@ -202,38 +202,2 @@
+ 
+-def _b_forest_contexts(state, round_index, history):
+-    """Remember the one permitted forest attempt for each actual parent+projection."""
+-    contexts = []
+-    file = state / "policy.json"
+-    if file.is_file() and file.stat().st_size <= 4096:
+-        try:
+-            prior = json.loads(file.read_text(encoding="utf-8"))
+-        except (UnicodeError, json.JSONDecodeError, RecursionError):
+-            prior = {}
+-        if isinstance(prior, dict) and prior.get("dataset_key") == "B" and prior.get("round_index") == round_index - 1:
+-            saved = prior.get("b_forest_contexts")
+-            if isinstance(saved, list):
+-                contexts.extend(item for item in saved if isinstance(item, str) and len(item) == 64
+-                                and all(char in "0123456789abcdef" for char in item))
+-    for entry in history:
+-        config = entry.get("configuration")
+-        if isinstance(config, dict) and config.get("b_forest_attempted") is True:
+-            item = config.get("experiment_context")
+-            if isinstance(item, str) and len(item) == 64 and all(char in "0123456789abcdef" for char in item):
+-                contexts.append(item)
+-    return list(dict.fromkeys(contexts))[-10:]
+-
+-
+-def _b_forest_action(parent, history, attempts, contexts, context, projection):
+-    from contest_baselines.B.model import Model
+-    from contest_baselines.B.bounded_forest import KEY
+-    inherited = KEY in Model.load(parent).meta
+-    if inherited:
+-        return False, "inherited_single_forest_no_refit"
+-    if not _preferred_tried(history, attempts, PREFERRED_RECIPES["B"], projection):
+-        return False, "original_B03_first"
+-    if context in contexts:
+-        return False, "same_parent_projection_already_attempted"
+-    return True, "first_bounded_forest_attempt_for_parent_projection"
+-
+-
+ def _history_context(history):
+@@ -286,7 +250,2 @@
+     objective = OBJECTIVES.get(recipe, "baseline")
+-    forest_attempted, forest_reason, forest_contexts = False, None, []
+-    if rnd.dataset_key == "B":
+-        forest_contexts = _b_forest_contexts(state, rnd.round_index, history)
+-        forest_attempted, forest_reason = _b_forest_action(
+-            parent, history, attempts, forest_contexts, context, projection)
+     candidate_dir = work / "candidate"
+@@ -295,4 +254,2 @@
+                "stage_id": rnd.stage_id or f"round-{rnd.round_index}", "objective": objective}
+-    if forest_attempted:
+-        options["bounded_forest"] = True
+     report, risk = train_candidate_with_risk(rnd.dataset_key, *paths, **options)
+@@ -308,4 +265,2 @@
+     change += OBJECTIVE_CHANGES.get(objective, "")
+-    if forest_attempted:
+-        change += " Added one training-only monotone vibration forest with fixed parent-MLP-relative R39 bounds."
+     configuration = {
+@@ -321,4 +276,2 @@
+         configuration["recipe_policy"] = "lifetime_phase_then_untried_single_epoch"
+-        configuration.update(b_forest_attempted=forest_attempted, b_forest_action_reason=forest_reason,
+-                             b_forest=report["configuration"]["bounded_forest"])
+     if rnd.dataset_key == "C" and "residual" in report["configuration"]:
+@@ -363,6 +316,2 @@
+                                           "projection_context": projection}]}
+-    if rnd.dataset_key == "B":
+-        if forest_attempted:
+-            forest_contexts = [*forest_contexts, context]
+-        policy["b_forest_contexts"] = list(dict.fromkeys(forest_contexts))[-10:]
+     (state / "policy.json").write_text(json.dumps(policy) + "\n", encoding="utf-8")

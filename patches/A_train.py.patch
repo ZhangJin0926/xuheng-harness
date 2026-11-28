@@ -4,7 +4,15 @@
  import json
 +import math
  import os
-@@ -39,4 +40,23 @@
+@@ -21,4 +22,5 @@
+ 
+-def metrics(model, data):
+-    predicted = model.predict(data["x"])
++def metrics(model, data, *, predicted=None):
++    if predicted is None:
++        predicted = model.predict(data["x"])
+     expected = data["y"]
+@@ -39,4 +41,23 @@
  
 +def _with_common_sensor_gain(features, labels, epoch):
 +    """Change absolute response magnitudes while preserving normalized steady responses."""
@@ -21,7 +29,7 @@
  def train_run(profile, train_path, validation_path, output, *, resume=None, epochs=None,
 -              learning_rate=None, batch_size=None, seed=None, stage_id="baseline", label_provenance=None):
 +              learning_rate=None, batch_size=None, seed=None, stage_id="baseline", label_provenance=None,
-+              sensor_gain=False, objective="plain"):
++              sensor_gain=False, objective="plain", observe_validation=None):
 +    if objective not in ("plain", "common_gain_js030"):
 +        raise ValueError("unsupported A training objective")
 +    if sensor_gain and objective != "plain":
@@ -29,10 +37,19 @@
 +    if objective == "common_gain_js030" and resume is None:
 +        raise ValueError("common_gain_js030 must resume a supplied A parent checkpoint")
      output = Path(output)
-@@ -91,4 +111,10 @@
+@@ -88,9 +109,20 @@
+     initial_steps, initial_epochs = model.meta["steps"], model.meta["epochs"]
+-    validation_before = metrics(model, validation)
++    if observe_validation is not None and (not callable(observe_validation) or not resume or config["profile"] != "A"):
++        raise ValueError("Validation reuse requires a resumed A checkpoint and an observer")
++    prediction_before = model.predict(validation["x"]) if observe_validation is not None else None
++    validation_before = metrics(model, validation, predicted=prediction_before)
+     started = time.monotonic()
      records = []
 -    for _ in range(count):
 -        loss = model.fit(train["x"], train["y"], 1)[0]
+-        records.append({"epoch": model.meta["epochs"], "step": model.meta["steps"], "loss": loss,
+-                        "validation": metrics(model, validation)})
 +    for epoch in range(count):
 +        x, y = train["x"], train["y"]
 +        if objective == "common_gain_js030":
@@ -41,8 +58,23 @@
 +            if sensor_gain:
 +                x, y = _with_common_sensor_gain(x, y, epoch)
 +            loss = model.fit(x, y, 1)[0]
-         records.append({"epoch": model.meta["epochs"], "step": model.meta["steps"], "loss": loss,
-@@ -119,5 +145,11 @@
++        record = {"epoch": model.meta["epochs"], "step": model.meta["steps"], "loss": loss}
++        if observe_validation is None or epoch < count - 1:
++            record["validation"] = metrics(model, validation)
++        records.append(record)
+     duration = time.monotonic() - started
+@@ -104,2 +136,10 @@
+         model.save(checkpoint)
++        if observe_validation is not None:
++            # The metrics and risk guard evaluate the exact persisted candidate.
++            evaluation_start = time.monotonic()
++            persisted = Model.load(checkpoint)
++            prediction_after = persisted.predict(validation["x"])
++            records[-1]["validation"] = metrics(persisted, validation, predicted=prediction_after)
++            duration += time.monotonic() - evaluation_start
++            observe_validation(validation["y"], prediction_before, prediction_after, classes)
+         report = {"format": "contest.cpu-baseline-report.v1", "profile": config["profile"], "task": config["task"],
+@@ -119,5 +159,11 @@
                        "learning_rate": model.meta["learning_rate"], "batch_size": model.meta["batch_size"],
 -                      "requested_epochs": count, "classes": model.meta["classes"]},
 +                      "requested_epochs": count, "classes": model.meta["classes"],
@@ -55,11 +87,11 @@
 +                "gain_seed": [20261122, 0, "local_epoch_within_run"],
 +                "gain_range": [.5, 2.0], "normalized_steady_response_preserved": True})
          (staging / "training.json").write_text(json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2) + "\n")
-@@ -144,2 +176,3 @@
+@@ -144,2 +190,3 @@
      parser.add_argument("--stage-id", default="baseline")
 +    parser.add_argument("--objective", choices=("plain", "common_gain_js030"), default="plain")
      parser.add_argument("--label-provenance", help="Required for B: JSON with status and method; declared approval is not verified here")
-@@ -150,3 +183,3 @@
+@@ -150,3 +197,3 @@
          epochs=args.epochs, learning_rate=args.learning_rate, batch_size=args.batch_size, seed=args.seed,
 -        stage_id=args.stage_id, label_provenance=args.label_provenance)
 +        stage_id=args.stage_id, label_provenance=args.label_provenance, objective=args.objective)

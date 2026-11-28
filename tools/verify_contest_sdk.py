@@ -67,7 +67,10 @@ def worker(operation):
 
 
 def worker_env(root, *, parent=None, model=None):
-    pass_through = ("PATH", "SystemRoot", "WINDIR", "TEMP", "TMP", "TMPDIR")
+    pass_through = (
+        "PATH", "SystemRoot", "WINDIR", "TEMP", "TMP", "TMPDIR",
+        "XUHENG_SWANLAB_DIR", "XUHENG_INCLUDE_STRATEGY_HINT",
+    )
     env = {key: os.environ[key] for key in pass_through if key in os.environ}
     env.update(
         PYTHONPATH=os.pathsep.join(map(str, (ENGINE, ENGINE / "src", SDK))),

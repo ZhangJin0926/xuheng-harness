@@ -1,4 +1,4 @@
-"""Reconstruct the exact frozen R32 source using separately authorized official archives."""
+"""Reconstruct the frozen source version in this repository using separately authorized official archives."""
 import argparse
 import hashlib
 import json
@@ -96,6 +96,16 @@ def main():
             dest = output/'vendor'/name
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(archive.extractfile(member).read())
+    for name, expected in manifest['control_file_sha256'].items():
+        raw = (output/name).read_bytes()
+        patch = manifest['control_patches'].get(name)
+        if patch:
+            raw = apply_patch(raw, (repository/patch).read_bytes())
+        if sha(raw) != expected:
+            raise ValueError('research control mismatch: ' + name)
+        target = output/'research_tests'/'native_runtime'/name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(raw)
     verified = []
     for name, digest in manifest['runtime_source_sha256'].items():
         if sha((output/name).read_bytes()) != digest:

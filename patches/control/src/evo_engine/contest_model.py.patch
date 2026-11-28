@@ -1,0 +1,13 @@
+--- candidate/src/evo_engine/contest_model.py
++++ control/src/evo_engine/contest_model.py
+@@ -38,3 +38,2 @@
+     _observe_validation=None,
+-    bounded_forest: bool = False,
+ ) -> dict:
+@@ -56,6 +55,2 @@
+         options["observe_validation"] = _observe_validation
+-    if bounded_forest:
+-        if dataset_key != "B" or objective != "baseline":
+-            raise ValueError("A new bounded B forest requires the ordinary B continuation")
+-        options["bounded_forest"] = True
+     return baseline.train_run(
