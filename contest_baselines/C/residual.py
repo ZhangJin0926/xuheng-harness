@@ -171,7 +171,27 @@ def validate_bounded_residual(model):
         del model._bounded_residual_cache
 
 
-def fit_bounded_residual(model, x, y):
+def _condition_centers(features, target, setting, sensors, *, half_high_life):
+    modes = np.rint(features[:, setting])
+    default = np.median(features[:, sensors], axis=0)
+    if half_high_life:
+        high_life = target >= np.quantile(target, .75)
+        default = .5 * default + .5 * np.median(features[high_life][:, sensors], axis=0)
+    by_mode = {}
+    for mode, count in zip(*np.unique(modes, return_counts=True)):
+        if count < _MIN_MODE_SUPPORT:
+            continue
+        rows = modes == mode
+        median = np.median(features[rows][:, sensors], axis=0)
+        if half_high_life:
+            high_life = rows & (target >= np.quantile(target[rows], .75))
+            if np.count_nonzero(high_life) >= _MIN_MODE_SUPPORT:
+                median = .5 * median + .5 * np.median(features[high_life][:, sensors], axis=0)
+        by_mode[mode] = median
+    return default, by_mode
+
+
+def fit_bounded_residual(model, x, y, *, half_high_life=False):
     """Fit the frozen squared-error residual model using the authorized training projection."""
     if _KEY in model.meta:
         raise ValueError("Remove the inherited C residual before starting a new fit")
@@ -181,12 +201,9 @@ def fit_bounded_residual(model, x, y):
     if not len(features) or target.shape != (len(features),) or not np.isfinite(target).all() or np.any(target < 0):
         raise ValueError("Invalid C residual training labels")
     sensors = _sensors(features.shape[1], setting)
-    global_median = np.median(features[:, sensors], axis=0)
-    modes = np.rint(features[:, setting])
-    mode_medians = {
-        mode: np.median(features[modes == mode][:, sensors], axis=0)
-        for mode, count in zip(*np.unique(modes, return_counts=True)) if count >= _MIN_MODE_SUPPORT
-    }
+    global_median, mode_medians = _condition_centers(
+        features, target, setting, sensors, half_high_life=half_high_life,
+    )
     if len(mode_medians) > _MAX_MODES:
         raise ValueError("C residual has too many operating modes")
     base = np.asarray(model.predict(features))

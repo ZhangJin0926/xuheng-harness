@@ -1,7 +1,11 @@
 --- candidate/contest_baselines/C/model.py
 +++ control/contest_baselines/C/model.py
-@@ -20,8 +20,2 @@
+@@ -18,12 +18,4 @@
+     from .residual import residual_adjustment, validate_bounded_residual
+-    from .near_taper import NEAR_TAPER_KEY, apply_near_taper, validate_near_taper
+ except ImportError:
      from residual import residual_adjustment, validate_bounded_residual
+-    from near_taper import NEAR_TAPER_KEY, apply_near_taper, validate_near_taper
 -
 -try:
 -    from .native_prediction import adjustment as residual_adjustment
@@ -9,3 +13,12 @@
 -    # Portable source checkouts use the already imported NumPy version.
 -    pass
  
+@@ -101,3 +93,2 @@
+         validate_bounded_residual(self)
+-        validate_near_taper(m)
+ 
+@@ -184,4 +175,2 @@
+             estimate = np.maximum(0, estimate + residual_adjustment(self, x))
+-            if NEAR_TAPER_KEY in self.meta:
+-                return apply_near_taper(estimate)
+         return estimate

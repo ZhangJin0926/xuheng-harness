@@ -1,14 +1,16 @@
 --- a/contest_baselines/C/train.py
 +++ b/contest_baselines/C/train.py
-@@ -13,2 +13,3 @@
+@@ -13,2 +13,4 @@
      from .data import read_dataset, sha256
++    from .near_taper import NEAR_TAPER_KEY, NEAR_TAPER_VERSION
 +    from .residual import fit_bounded_residual
  except ImportError:
-@@ -16,2 +17,3 @@
+@@ -16,2 +18,4 @@
      from data import read_dataset, sha256
++    from near_taper import NEAR_TAPER_KEY, NEAR_TAPER_VERSION
 +    from residual import fit_bounded_residual
  import numpy as np
-@@ -21,4 +23,5 @@
+@@ -21,4 +25,5 @@
  
 -def metrics(model, data):
 -    predicted = model.predict(data["x"])
@@ -16,13 +18,13 @@
 +    if predicted is None:
 +        predicted = model.predict(data["x"])
      expected = data["y"]
-@@ -40,3 +43,4 @@
+@@ -40,3 +45,4 @@
  def train_run(profile, train_path, validation_path, output, *, resume=None, epochs=None,
 -              learning_rate=None, batch_size=None, seed=None, stage_id="baseline", label_provenance=None):
 +              learning_rate=None, batch_size=None, seed=None, stage_id="baseline", label_provenance=None,
 +              near_aware=False, bounded_residual=False, observe_validation=None, flattener_factory=None):
      output = Path(output)
-@@ -61,4 +65,5 @@
+@@ -61,4 +67,5 @@
      classes = config.get("classes", [])
 -    train = read_dataset(train_path, config["task"], classes)
 -    validation = read_dataset(validation_path, config["task"], classes, train["paths"])
@@ -30,7 +32,7 @@
 +    validation = read_dataset(validation_path, config["task"], classes, train["paths"],
 +                              flattener_factory=flattener_factory)
      if set(train["ids"]) & set(validation["ids"]):
-@@ -88,9 +93,22 @@
+@@ -88,9 +95,26 @@
      initial_steps, initial_epochs = model.meta["steps"], model.meta["epochs"]
 -    validation_before = metrics(model, validation)
 +    if observe_validation is not None and (not callable(observe_validation) or not resume or config["profile"] != "C"):
@@ -54,11 +56,15 @@
 +        records.append(record)
 +    if bounded_residual:
 +        model.meta.pop("bounded_residual", None)
-+        model.meta["bounded_residual"] = fit_bounded_residual(model, train["x"], train["y"])
++        model.meta.pop(NEAR_TAPER_KEY, None)
++        model.meta["bounded_residual"] = fit_bounded_residual(
++            model, train["x"], train["y"], half_high_life=True,
++        )
++        model.meta[NEAR_TAPER_KEY] = NEAR_TAPER_VERSION
 +        if observe_validation is None:
 +            records[-1]["validation"] = metrics(model, validation)
      duration = time.monotonic() - started
-@@ -104,2 +122,10 @@
+@@ -104,2 +128,10 @@
          model.save(checkpoint)
 +        if observe_validation is not None:
 +            # Validate the exact saved candidate once. Both the report and the guard use these values.
@@ -69,7 +75,7 @@
 +            duration += time.monotonic() - evaluation_start
 +            observe_validation(validation["y"], prediction_before, prediction_after, classes)
          report = {"format": "contest.cpu-baseline-report.v1", "profile": config["profile"], "task": config["task"],
-@@ -119,5 +145,17 @@
+@@ -119,5 +151,20 @@
                        "learning_rate": model.meta["learning_rate"], "batch_size": model.meta["batch_size"],
 -                      "requested_epochs": count, "classes": model.meta["classes"]},
 -                  "source_sha256": {name: sha256((ROOT / name).read_bytes()) for name in ("model.py", "data.py", "train.py", "predict.py")},
@@ -87,13 +93,16 @@
 +                "training": "fitted_on_round_training_projection" if bounded_residual else "inherited_from_parent",
 +                "training_library": "scikit-learn==1.7.2",
 +                "adjustment_cycles": [-60, 12],
++                "post_residual_adjustment": model.meta.get(NEAR_TAPER_KEY),
 +            }
++            if bounded_residual:
++                report["configuration"]["residual"]["centering"] = "half_condition_median_half_upper_quartile_remaining_life"
          (staging / "training.json").write_text(json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2) + "\n")
-@@ -144,2 +182,3 @@
+@@ -144,2 +191,3 @@
      parser.add_argument("--stage-id", default="baseline")
 +    parser.add_argument("--bounded-residual", action="store_true", help="Fit bounded C correction from the training projection")
      parser.add_argument("--label-provenance", help="Required for B: JSON with status and method; declared approval is not verified here")
-@@ -150,3 +189,3 @@
+@@ -150,3 +198,3 @@
          epochs=args.epochs, learning_rate=args.learning_rate, batch_size=args.batch_size, seed=args.seed,
 -        stage_id=args.stage_id, label_provenance=args.label_provenance)
 +        stage_id=args.stage_id, label_provenance=args.label_provenance, bounded_residual=args.bounded_residual)

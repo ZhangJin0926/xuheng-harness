@@ -1,0 +1,2 @@
+FROM xuheng-harness:a-paired-b-bounded-c-native-research-20261128
+COPY contest_baselines/C/residual.py contest_baselines/C/train.py contest_baselines/C/model.py contest_baselines/C/near_taper.py /app/contest_baselines/C/

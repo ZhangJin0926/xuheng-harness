@@ -1,12 +1,14 @@
 --- a/contest_baselines/C/model.py
 +++ b/contest_baselines/C/model.py
-@@ -15,2 +15,13 @@
+@@ -15,2 +15,15 @@
  import numpy as np
 +
 +try:
 +    from .residual import residual_adjustment, validate_bounded_residual
++    from .near_taper import NEAR_TAPER_KEY, apply_near_taper, validate_near_taper
 +except ImportError:
 +    from residual import residual_adjustment, validate_bounded_residual
++    from near_taper import NEAR_TAPER_KEY, apply_near_taper, validate_near_taper
 +
 +try:
 +    from .native_prediction import adjustment as residual_adjustment
@@ -14,21 +16,22 @@
 +    # Portable source checkouts use the already imported NumPy version.
 +    pass
  
-@@ -87,2 +98,3 @@
+@@ -87,2 +100,4 @@
              raise ValueError("invalid Adam second moment")
 +        validate_bounded_residual(self)
++        validate_near_taper(m)
  
-@@ -97,3 +109,3 @@
+@@ -97,3 +112,3 @@
  
 -    def fit(self, x, y, epochs):
 +    def fit(self, x, y, epochs, *, near_aware=False):
          if type(epochs) is not int or not 1 <= epochs <= 10000:
-@@ -106,2 +118,4 @@
+@@ -106,2 +121,4 @@
          else:
 +            if near_aware:
 +                raise ValueError("near-failure weighting requires a regression model")
              if np.any(y < 0) or np.any(y >= len(self.meta["classes"])):
-@@ -129,4 +143,10 @@
+@@ -129,4 +146,10 @@
                      error = logits[:, 0] - expected
 -                    loss_sum += float(np.sum(error ** 2))
 -                    delta = (2 * error / len(indices))[:, None]
@@ -41,11 +44,13 @@
 +                        loss_sum += float(np.sum(error ** 2))
 +                        delta = (2 * error / len(indices))[:, None]
                  gradients = {"w2": hidden.T @ delta, "b2": delta.sum(axis=0)}
-@@ -158,3 +178,6 @@
+@@ -158,3 +181,8 @@
              return result / result.sum(axis=1, keepdims=True)
 -        return np.maximum(0, logits[:, 0] * self.meta["target_scale"] + self.meta["target_mean"])
 +        estimate = np.maximum(0, logits[:, 0] * self.meta["target_scale"] + self.meta["target_mean"])
 +        if "bounded_residual" in self.meta:
 +            estimate = np.maximum(0, estimate + residual_adjustment(self, x))
++            if NEAR_TAPER_KEY in self.meta:
++                return apply_near_taper(estimate)
 +        return estimate
  

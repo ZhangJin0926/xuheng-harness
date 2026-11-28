@@ -1,0 +1,26 @@
+--- candidate/contest_baselines/C/train.py
++++ control/contest_baselines/C/train.py
+@@ -13,3 +13,2 @@
+     from .data import read_dataset, sha256
+-    from .near_taper import NEAR_TAPER_KEY, NEAR_TAPER_VERSION
+     from .residual import fit_bounded_residual
+@@ -18,3 +17,2 @@
+     from data import read_dataset, sha256
+-    from near_taper import NEAR_TAPER_KEY, NEAR_TAPER_VERSION
+     from residual import fit_bounded_residual
+@@ -112,7 +110,3 @@
+         model.meta.pop("bounded_residual", None)
+-        model.meta.pop(NEAR_TAPER_KEY, None)
+-        model.meta["bounded_residual"] = fit_bounded_residual(
+-            model, train["x"], train["y"], half_high_life=True,
+-        )
+-        model.meta[NEAR_TAPER_KEY] = NEAR_TAPER_VERSION
++        model.meta["bounded_residual"] = fit_bounded_residual(model, train["x"], train["y"])
+         if observe_validation is None:
+@@ -165,6 +159,3 @@
+                 "adjustment_cycles": [-60, 12],
+-                "post_residual_adjustment": model.meta.get(NEAR_TAPER_KEY),
+             }
+-            if bounded_residual:
+-                report["configuration"]["residual"]["centering"] = "half_condition_median_half_upper_quartile_remaining_life"
+         (staging / "training.json").write_text(json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2) + "\n")
