@@ -307,3 +307,11 @@ def forest_prediction(model, x, base):
     if not np.isfinite(logarithm).all() or not np.isfinite(projected).all() or not np.isfinite(prediction).all():
         raise ValueError("B forest prediction became nonfinite")
     return prediction
+
+
+# Preserve package and original standalone baseline import modes.
+if __package__:
+    from .native_single import wrap as _wrap_single_traversal
+else:
+    from native_single import wrap as _wrap_single_traversal
+_estimate = _wrap_single_traversal(_estimate)

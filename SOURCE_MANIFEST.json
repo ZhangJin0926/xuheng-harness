@@ -1,71 +1,13 @@
 {
-  "base_archive_sha256": "a70151c473fa23d941fcb35ea24effd5329b919e7f1fb13d622425a57b353efe",
-  "base_image_tag": "xuheng-harness:b-bounded-c-native-research-20261128",
-  "base_local_image_id": "sha256:c73cdabc1641793a49a84b090466137132c00cfcbe51073405676f05a561f5c5",
-  "base_provenance_sha256": "69405990a4f73a63d4978ba12b319ee23b95559f191de079d941e22f67361486",
-  "base_source_commit": "7e45992c8fd38823afc025e6c47699c919990cf2",
-  "kind": "a_paired_b_bounded_c_native_source_only",
-  "manifest_excluded_from_own_member_digests": true,
+  "kind": "B_single_native_full_source_snapshot",
   "members": {
-    "CONTEST_README.md": {
-      "bytes": 6618,
-      "sha256": "e2c6dd696af3ac9bd027a01000fc52819c0c84dd29798d0397a545d11b9d4d18"
-    },
     "C_KERNEL_PROVENANCE.json": {
       "bytes": 1145,
       "sha256": "88568345dd5abbe6a5b2da2bcb8aeb755f5ef289dd5114abd8a2e1f23155123b"
     },
-    "Dockerfile.a-paired-combined": {
-      "bytes": 584,
-      "sha256": "15032b41f33b0a56a7480041461d07c64dbf085a7ff1413e56551b75ad5bc2ed"
-    },
-    "Dockerfile.bounded-research": {
-      "bytes": 470,
-      "sha256": "abc0cd6446ff934679c47cf229dd97b734b42615d0f78ae4629a5945a3730b9e"
-    },
-    "Dockerfile.bounded-research.dockerignore": {
-      "bytes": 79,
-      "sha256": "106122748f8409d438257bf4e58e1bd931298fb01e59396cf0360a90a40c2a87"
-    },
-    "Dockerfile.combined-research": {
-      "bytes": 600,
-      "sha256": "9e7c0db29c644710c160b24f4a79f0b9b45f349e9e7569c89663f722ef2d4ff5"
-    },
-    "Dockerfile.combined-research.dockerignore": {
-      "bytes": 79,
-      "sha256": "106122748f8409d438257bf4e58e1bd931298fb01e59396cf0360a90a40c2a87"
-    },
-    "Dockerfile.contest": {
-      "bytes": 1172,
-      "sha256": "d8ee7657f6937d441ff0a010d45cca39aed1dfe86f07320456eb0be43270b02f"
-    },
-    "Dockerfile.contest.dockerignore": {
-      "bytes": 862,
-      "sha256": "88cbc958604fe9300fcbd50ec8727f9f7b5a7d6e31e10be22a43f82f2c2f8e41"
-    },
-    "Dockerfile.kernel-builder": {
-      "bytes": 435,
-      "sha256": "f1c33d4112439fe4ee73b6d621e6d80d2ced3236a5e65ad71bea59e6f9c6af88"
-    },
-    "Dockerfile.r76-overlay": {
-      "bytes": 377,
-      "sha256": "19c54a84e47e264cf7474fd80196a51af1abb091b2f26390cf7c0bce44eae3e0"
-    },
-    "Dockerfile.r76-overlay.dockerignore": {
-      "bytes": 230,
-      "sha256": "7846643b76c3a4e05ae737d0a98a882f532961b34f8614dfb100208cb7ff0952"
-    },
-    "README_A配对组合.md": {
-      "bytes": 2082,
-      "sha256": "457801bb41e7e74cae120e082e115818814a7e96df155f8516705b63d06f121e"
-    },
-    "README_组合研究对照.md": {
-      "bytes": 3844,
-      "sha256": "608d2d6b2810200c32c31ecbafc7163d4638762a0ab4de482463c07db972a9d6"
-    },
-    "RESEARCH_README.md": {
-      "bytes": 1967,
-      "sha256": "d781612b856e3dedb8c3707cccc8c8aeddbc6891bf9c0d56948cd24f3af18b28"
+    "contest_baselines/__init__.py": {
+      "bytes": 81,
+      "sha256": "d1de8cca7d7446460ac38eadae619d86f7d0fe5c6e9c8a575944cf6ee5e88a5f"
     },
     "contest_baselines/A/__init__.py": {
       "bytes": 78,
@@ -108,8 +50,8 @@
       "sha256": "3363d6112a78e5b4de3508da13e543708fc6a9019c65f3c8bcecb5178a321d7a"
     },
     "contest_baselines/B/bounded_forest.py": {
-      "bytes": 14931,
-      "sha256": "2f6a9da9236c64bab236f5fdc4e5fbe6c63dc0d0f563bf336614ba9d15644504"
+      "bytes": 15507,
+      "sha256": "6666ca2f00424f8cb083659b47849e032b835d8e06edd44b4b01576207f153ff"
     },
     "contest_baselines/B/configs/B.json": {
       "bytes": 183,
@@ -122,6 +64,10 @@
     "contest_baselines/B/model.py": {
       "bytes": 13072,
       "sha256": "3b4af88f870ec8e734e880c82b7db031f3b6694790e536d44a97bcbbdca571c9"
+    },
+    "contest_baselines/B/native_single.py": {
+      "bytes": 2747,
+      "sha256": "6b41def0a3557f66a3527de40fd8ac9a76b3c50435217c4a80bf955b713f1de1"
     },
     "contest_baselines/B/predict.py": {
       "bytes": 1568,
@@ -171,17 +117,93 @@
       "bytes": 1201,
       "sha256": "8496eaf7b804f5e7530e07e2040610814f670c7444c089db67df1699a0ebc469"
     },
-    "contest_baselines/__init__.py": {
-      "bytes": 81,
-      "sha256": "d1de8cca7d7446460ac38eadae619d86f7d0fe5c6e9c8a575944cf6ee5e88a5f"
+    "CONTEST_README.md": {
+      "bytes": 6618,
+      "sha256": "e2c6dd696af3ac9bd027a01000fc52819c0c84dd29798d0397a545d11b9d4d18"
     },
     "contest_submission.py": {
       "bytes": 19736,
       "sha256": "62ad100f5efd70749474048355a577988f64ca20d74f4fc2d47c059a99cf3463"
     },
+    "Dockerfile.a-paired-combined": {
+      "bytes": 584,
+      "sha256": "15032b41f33b0a56a7480041461d07c64dbf085a7ff1413e56551b75ad5bc2ed"
+    },
+    "Dockerfile.b-single-native": {
+      "bytes": 256,
+      "sha256": "1f12fefb6f768cb773b5b156db693a2600561bcbd2185060437cac81920b021f"
+    },
+    "Dockerfile.b-single-native-full": {
+      "bytes": 1485,
+      "sha256": "2d214cab559b544e897a93d08faf76ba6536382e241c526019b856477d15e9c4"
+    },
+    "Dockerfile.b-single-native-full.dockerignore": {
+      "bytes": 647,
+      "sha256": "05c9199b6ea3a9ca408f35158f68f9d18d467f979817957c5add91c713930b9f"
+    },
+    "Dockerfile.b-single-native.dockerignore": {
+      "bytes": 156,
+      "sha256": "a26b421906efc23cdaccbf316d3b099ffccdc19c2f0e6499b00e36d83c776f43"
+    },
+    "Dockerfile.bounded-research": {
+      "bytes": 470,
+      "sha256": "abc0cd6446ff934679c47cf229dd97b734b42615d0f78ae4629a5945a3730b9e"
+    },
+    "Dockerfile.bounded-research.dockerignore": {
+      "bytes": 79,
+      "sha256": "106122748f8409d438257bf4e58e1bd931298fb01e59396cf0360a90a40c2a87"
+    },
+    "Dockerfile.combined-research": {
+      "bytes": 600,
+      "sha256": "9e7c0db29c644710c160b24f4a79f0b9b45f349e9e7569c89663f722ef2d4ff5"
+    },
+    "Dockerfile.combined-research.dockerignore": {
+      "bytes": 79,
+      "sha256": "106122748f8409d438257bf4e58e1bd931298fb01e59396cf0360a90a40c2a87"
+    },
+    "Dockerfile.contest": {
+      "bytes": 1172,
+      "sha256": "d8ee7657f6937d441ff0a010d45cca39aed1dfe86f07320456eb0be43270b02f"
+    },
+    "Dockerfile.contest.dockerignore": {
+      "bytes": 862,
+      "sha256": "88cbc958604fe9300fcbd50ec8727f9f7b5a7d6e31e10be22a43f82f2c2f8e41"
+    },
+    "Dockerfile.kernel-builder": {
+      "bytes": 435,
+      "sha256": "f1c33d4112439fe4ee73b6d621e6d80d2ced3236a5e65ad71bea59e6f9c6af88"
+    },
+    "Dockerfile.r76-overlay": {
+      "bytes": 377,
+      "sha256": "19c54a84e47e264cf7474fd80196a51af1abb091b2f26390cf7c0bce44eae3e0"
+    },
+    "Dockerfile.r76-overlay.dockerignore": {
+      "bytes": 230,
+      "sha256": "7846643b76c3a4e05ae737d0a98a882f532961b34f8614dfb100208cb7ff0952"
+    },
+    "ORIGIN_B_SINGLE.json": {
+      "bytes": 1721,
+      "sha256": "06a156d8133b1bfbde166d62d7c9216a7994ab7af3b5efd7e4b9348d69402c66"
+    },
+    "README_A配对组合.md": {
+      "bytes": 2082,
+      "sha256": "457801bb41e7e74cae120e082e115818814a7e96df155f8516705b63d06f121e"
+    },
+    "README_FIRST_B单条树遍历.md": {
+      "bytes": 4197,
+      "sha256": "6375371ee35af07bbc89010d37ca4bc4ff87232c51320910ac73630012e63bd1"
+    },
+    "README_组合研究对照.md": {
+      "bytes": 3844,
+      "sha256": "608d2d6b2810200c32c31ecbafc7163d4638762a0ab4de482463c07db972a9d6"
+    },
     "requirements-contest.txt": {
       "bytes": 83,
       "sha256": "d067e16c3eda77dbe9193c97705f5142c91fc806099555b35d72ae44e59a66ad"
+    },
+    "RESEARCH_README.md": {
+      "bytes": 1967,
+      "sha256": "d781612b856e3dedb8c3707cccc8c8aeddbc6891bf9c0d56948cd24f3af18b28"
     },
     "research_tests/00_组合验证方案.md": {
       "bytes": 2502,
@@ -191,37 +213,9 @@
       "bytes": 4281,
       "sha256": "3da9fab771c47a00bf0e8fb5fee5c49a202d6edcdc5a3d5953791cb39e43887e"
     },
-    "research_tests/reference_runtime/CONTEST_README.md": {
-      "bytes": 6618,
-      "sha256": "e2c6dd696af3ac9bd027a01000fc52819c0c84dd29798d0397a545d11b9d4d18"
-    },
-    "research_tests/reference_runtime/Dockerfile.bounded-research": {
-      "bytes": 470,
-      "sha256": "abc0cd6446ff934679c47cf229dd97b734b42615d0f78ae4629a5945a3730b9e"
-    },
-    "research_tests/reference_runtime/Dockerfile.bounded-research.dockerignore": {
-      "bytes": 79,
-      "sha256": "106122748f8409d438257bf4e58e1bd931298fb01e59396cf0360a90a40c2a87"
-    },
-    "research_tests/reference_runtime/Dockerfile.contest": {
-      "bytes": 1172,
-      "sha256": "d8ee7657f6937d441ff0a010d45cca39aed1dfe86f07320456eb0be43270b02f"
-    },
-    "research_tests/reference_runtime/Dockerfile.contest.dockerignore": {
-      "bytes": 862,
-      "sha256": "88cbc958604fe9300fcbd50ec8727f9f7b5a7d6e31e10be22a43f82f2c2f8e41"
-    },
-    "research_tests/reference_runtime/Dockerfile.r76-overlay": {
-      "bytes": 377,
-      "sha256": "19c54a84e47e264cf7474fd80196a51af1abb091b2f26390cf7c0bce44eae3e0"
-    },
-    "research_tests/reference_runtime/Dockerfile.r76-overlay.dockerignore": {
-      "bytes": 230,
-      "sha256": "7846643b76c3a4e05ae737d0a98a882f532961b34f8614dfb100208cb7ff0952"
-    },
-    "research_tests/reference_runtime/RESEARCH_README.md": {
-      "bytes": 1967,
-      "sha256": "d781612b856e3dedb8c3707cccc8c8aeddbc6891bf9c0d56948cd24f3af18b28"
+    "research_tests/reference_runtime/contest_baselines/__init__.py": {
+      "bytes": 81,
+      "sha256": "d1de8cca7d7446460ac38eadae619d86f7d0fe5c6e9c8a575944cf6ee5e88a5f"
     },
     "research_tests/reference_runtime/contest_baselines/A/__init__.py": {
       "bytes": 78,
@@ -307,17 +301,45 @@
       "bytes": 1201,
       "sha256": "8496eaf7b804f5e7530e07e2040610814f670c7444c089db67df1699a0ebc469"
     },
-    "research_tests/reference_runtime/contest_baselines/__init__.py": {
-      "bytes": 81,
-      "sha256": "d1de8cca7d7446460ac38eadae619d86f7d0fe5c6e9c8a575944cf6ee5e88a5f"
+    "research_tests/reference_runtime/CONTEST_README.md": {
+      "bytes": 6618,
+      "sha256": "e2c6dd696af3ac9bd027a01000fc52819c0c84dd29798d0397a545d11b9d4d18"
     },
     "research_tests/reference_runtime/contest_submission.py": {
       "bytes": 19629,
       "sha256": "ebeef073bbcb5bc72ff6586a3b30b6969e8d6a9811cd991809897644eb0a1e72"
     },
+    "research_tests/reference_runtime/Dockerfile.bounded-research": {
+      "bytes": 470,
+      "sha256": "abc0cd6446ff934679c47cf229dd97b734b42615d0f78ae4629a5945a3730b9e"
+    },
+    "research_tests/reference_runtime/Dockerfile.bounded-research.dockerignore": {
+      "bytes": 79,
+      "sha256": "106122748f8409d438257bf4e58e1bd931298fb01e59396cf0360a90a40c2a87"
+    },
+    "research_tests/reference_runtime/Dockerfile.contest": {
+      "bytes": 1172,
+      "sha256": "d8ee7657f6937d441ff0a010d45cca39aed1dfe86f07320456eb0be43270b02f"
+    },
+    "research_tests/reference_runtime/Dockerfile.contest.dockerignore": {
+      "bytes": 862,
+      "sha256": "88cbc958604fe9300fcbd50ec8727f9f7b5a7d6e31e10be22a43f82f2c2f8e41"
+    },
+    "research_tests/reference_runtime/Dockerfile.r76-overlay": {
+      "bytes": 377,
+      "sha256": "19c54a84e47e264cf7474fd80196a51af1abb091b2f26390cf7c0bce44eae3e0"
+    },
+    "research_tests/reference_runtime/Dockerfile.r76-overlay.dockerignore": {
+      "bytes": 230,
+      "sha256": "7846643b76c3a4e05ae737d0a98a882f532961b34f8614dfb100208cb7ff0952"
+    },
     "research_tests/reference_runtime/requirements-contest.txt": {
       "bytes": 83,
       "sha256": "d067e16c3eda77dbe9193c97705f5142c91fc806099555b35d72ae44e59a66ad"
+    },
+    "research_tests/reference_runtime/RESEARCH_README.md": {
+      "bytes": 1967,
+      "sha256": "d781612b856e3dedb8c3707cccc8c8aeddbc6891bf9c0d56948cd24f3af18b28"
     },
     "research_tests/reference_runtime/src/evo_engine/__init__.py": {
       "bytes": 109,
@@ -363,14 +385,6 @@
       "bytes": 28591,
       "sha256": "4e88620dd9526a02d6cea649cd8904b949ba745c50ed4fe7df1c468a11666687"
     },
-    "research_tests/reference_runtime/vendor/contest-harness-sdk-1.0.4/HARNESS_SDK.md": {
-      "bytes": 13434,
-      "sha256": "6d02c89f8e5d566879806975d75ff94f951009c005599d232b5989bda96fe55c"
-    },
-    "research_tests/reference_runtime/vendor/contest-harness-sdk-1.0.4/README.md": {
-      "bytes": 1972,
-      "sha256": "9992212fcc82374fad8ead814dc26ffbc5feda661de7e21211d6726a6b94de39"
-    },
     "research_tests/reference_runtime/vendor/contest-harness-sdk-1.0.4/contest_harness/__init__.py": {
       "bytes": 605,
       "sha256": "eb610b6a10989bb099b5d8ff17f6fa21fbe0ec74d1755fdd49c8334b7b69d390"
@@ -407,9 +421,17 @@
       "bytes": 6254,
       "sha256": "ad44a367c6b75b2b0ea067dcdd9432834cb5dd3c739d994a62ec86dcb19888f8"
     },
+    "research_tests/reference_runtime/vendor/contest-harness-sdk-1.0.4/HARNESS_SDK.md": {
+      "bytes": 13434,
+      "sha256": "6d02c89f8e5d566879806975d75ff94f951009c005599d232b5989bda96fe55c"
+    },
     "research_tests/reference_runtime/vendor/contest-harness-sdk-1.0.4/pyproject.toml": {
       "bytes": 413,
       "sha256": "92f2fbb8f2d817c6120913c236c57f3336c00f6c6f3193d9b28b8a48113aae64"
+    },
+    "research_tests/reference_runtime/vendor/contest-harness-sdk-1.0.4/README.md": {
+      "bytes": 1972,
+      "sha256": "9992212fcc82374fad8ead814dc26ffbc5feda661de7e21211d6726a6b94de39"
     },
     "research_tests/reference_runtime/vendor/contest-harness-sdk-1.0.4/template/harness.py": {
       "bytes": 204,
@@ -475,13 +497,9 @@
       "bytes": 28591,
       "sha256": "4e88620dd9526a02d6cea649cd8904b949ba745c50ed4fe7df1c468a11666687"
     },
-    "vendor/contest-harness-sdk-1.0.4/HARNESS_SDK.md": {
-      "bytes": 13434,
-      "sha256": "6d02c89f8e5d566879806975d75ff94f951009c005599d232b5989bda96fe55c"
-    },
-    "vendor/contest-harness-sdk-1.0.4/README.md": {
-      "bytes": 1972,
-      "sha256": "9992212fcc82374fad8ead814dc26ffbc5feda661de7e21211d6726a6b94de39"
+    "V7_ORIGINAL_SOURCE_MANIFEST.json": {
+      "bytes": 24113,
+      "sha256": "26cc44113acd324fc04740e98fabd819e6a2288a8f81baa64ad416755c74afd7"
     },
     "vendor/contest-harness-sdk-1.0.4/contest_harness/__init__.py": {
       "bytes": 605,
@@ -519,45 +537,29 @@
       "bytes": 6254,
       "sha256": "ad44a367c6b75b2b0ea067dcdd9432834cb5dd3c739d994a62ec86dcb19888f8"
     },
+    "vendor/contest-harness-sdk-1.0.4/HARNESS_SDK.md": {
+      "bytes": 13434,
+      "sha256": "6d02c89f8e5d566879806975d75ff94f951009c005599d232b5989bda96fe55c"
+    },
     "vendor/contest-harness-sdk-1.0.4/pyproject.toml": {
       "bytes": 413,
       "sha256": "92f2fbb8f2d817c6120913c236c57f3336c00f6c6f3193d9b28b8a48113aae64"
+    },
+    "vendor/contest-harness-sdk-1.0.4/README.md": {
+      "bytes": 1972,
+      "sha256": "9992212fcc82374fad8ead814dc26ffbc5feda661de7e21211d6726a6b94de39"
     },
     "vendor/contest-harness-sdk-1.0.4/template/harness.py": {
       "bytes": 204,
       "sha256": "6ef17e7dfd73558daf8464f7be8b1e963ccf103c76638c623911ec5c334c93f5"
     }
   },
-  "overlay_manifest_sha256": "0796cdefdc81fa5385ef6d1e09d2e8ef9d156a833e9580c7291a0b2bafc7605d",
-  "overlay_runtime_members": {
-    "Dockerfile.a-paired-combined": {
-      "base_sha256": null,
-      "sha256": "15032b41f33b0a56a7480041461d07c64dbf085a7ff1413e56551b75ad5bc2ed"
-    },
-    "contest_baselines/A/a_reviewer.py": {
-      "base_sha256": null,
-      "sha256": "d7ec75507e820a33811ede2ef921c1a62fc99cb4eb9d5dac918bf863902c16d3"
-    },
-    "contest_baselines/A/a_reviewer_core.py": {
-      "base_sha256": null,
-      "sha256": "abe59bdb07a091a627963eb421622288d3a2272d6a410d9e94a7f17bd27f04be"
-    },
-    "contest_baselines/A/model.py": {
-      "base_sha256": "4d47c877b406a27b0d5bfb33c41d576f09695914551c7c4273015558865248ad",
-      "sha256": "e9a18392d476b293e6a68ac2733e1a4296867433f90245376246401ec1232b2b"
-    },
-    "contest_baselines/A/paired_policy.py": {
-      "base_sha256": null,
-      "sha256": "117aa2f1e6d218fd8843698ef7624244a0a942aa1263419a1e02f7c3d73a4720"
-    },
-    "contest_baselines/A/train.py": {
-      "base_sha256": "42d37910bca7ce797241303e6ece897f0f9479e8b5d7dbc5cbbe732ba53487ac",
-      "sha256": "48616163bc4f7e18cc1e1f2a78021216008b29796627007e6e981d754a7fb286"
-    },
-    "contest_submission.py": {
-      "base_sha256": "ebeef073bbcb5bc72ff6586a3b30b6969e8d6a9811cd991809897644eb0a1e72",
-      "sha256": "62ad100f5efd70749474048355a577988f64ca20d74f4fc2d47c059a99cf3463"
-    }
-  },
-  "source_only": true
+  "manifest_excluded_from_own_member_digests": true,
+  "runtime_changed_count": 2,
+  "base_image_id": "sha256:23bf6446348c19d9f387a89604dee2791f2c463ee3b6a07f06e9b1592ceb7db2",
+  "tested_image_id": "sha256:13a0135ae9951b701e589658046486f0e554d56b6eee4549ad47ee821447c659",
+  "source_parent_commit": "3364927c2206e4e04e189d8164c0a73d5206550a",
+  "new_remote_commit": null,
+  "host_absolute_path_scan_clean": true,
+  "forbidden_artifact_extensions_scan_clean": true
 }

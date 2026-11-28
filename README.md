@@ -1,6 +1,6 @@
-# 续衡引擎 paired-a-b-bounded-c-native-20261128
+# 续衡引擎 enterprise-b-native-single
 
-本队的私有源码快照对应源包 项目源码_A配对_B有界_C数值核.zip，SHA-256 为 `abbcdbc67b7a339c245d39d0d17da83f2b82c37378563be43d127a7ec8dedbf6`。对应镜像 xuheng-harness-a-paired-b-bounded-c-native-linux-amd64.tar，SHA-256 为 `e22ec4ae991fbd513d8a9eeeacc4beffebeb088b463f61a9ecbe9dc75d644e53`。
+本队的私有源码快照对应源包 source.zip，SHA-256 为 `8e1b84f93a5ac579d93e8f20b30b2359eb4d47f2cf3cb76407dc624739a981a9`。对应镜像 b-single-tree-native-linux-amd64.tar，SHA-256 为 `7cf9dc37397f012aa93c673be8c0a5b017e855e2213ab2e6c576a7675d7988c6`。
 
 从赛事平台取得有权使用的 A、B、C 基线和 SDK 1.0.4 原始包，放入 downloads 目录。运行以下命令，重建脚本会逐文件验证输入和结果。
 
