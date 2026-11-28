@@ -1,0 +1,8 @@
+ARG KERNEL_BUILDER=xuheng-harness:c-kernel-builder-local-20261128
+FROM ${KERNEL_BUILDER} AS kernel
+WORKDIR /src
+COPY contest_baselines/C/tree_predict_fused.c /src/tree_predict_fused.c
+RUN gcc -std=c11 -O2 -fPIC -fno-fast-math -ffp-contract=off -shared tree_predict_fused.c -o forest_fused.so
+FROM xuheng-harness:b-bounded-c-native-research-20261128
+COPY contest_baselines/C/native_prediction.py contest_baselines/C/tree_predict_fused.c /app/contest_baselines/C/
+COPY --from=kernel /src/forest_fused.so /app/contest_baselines/C/forest_fused.so

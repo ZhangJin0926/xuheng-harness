@@ -1,0 +1,5 @@
+**
+!contest_baselines/
+!contest_baselines/C/
+!contest_baselines/C/native_prediction.py
+!contest_baselines/C/tree_predict_fused.c
