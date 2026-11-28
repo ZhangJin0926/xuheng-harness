@@ -1,0 +1,12 @@
+{
+  "recording_parent_source_commit": "4396de813610b7dd78682d2326a992e5f4bfdb98",
+  "recording_parent_image_id": "sha256:95fc67002f0736e7c6e611aba1dfac6a65c5343a1bf8c56e4a5429201e7a6640",
+  "A_algorithm_source_commit": "3364927c2206e4e04e189d8164c0a73d5206550a",
+  "A_algorithm_image_id": "sha256:23bf6446348c19d9f387a89604dee2791f2c463ee3b6a07f06e9b1592ceb7db2",
+  "combined_image_id": "sha256:17ee28a6acff3797ae6abd8b4615f848c51334b0b3f041d1310bc34c52372c33",
+  "combined_git_commit": null,
+  "tested_source_manifest_sha256": "199e5bd5488f0c8981b96311ae35a32a31e64f770459ca420cba009780267bc2",
+  "input_commits_do_not_identify_the_whole_combination": true,
+  "runtime_source_files_changed_since_completed_test": [],
+  "publication_only_change": "GIT_PROVENANCE.json, README_FIRST.md and refreshed complete source manifest"
+}

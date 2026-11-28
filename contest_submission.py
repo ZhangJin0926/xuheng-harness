@@ -317,6 +317,8 @@ def train(rnd):
         "initial_steps": report["initial_steps"], "final_steps": report["final_steps"],
         "training_seconds": report["training_seconds"], "artifact_bytes": artifact_bytes,
     }
+    if rnd.dataset_key == "A":
+        configuration["a_reviewer"] = report["configuration"]["a_reviewer"]
     if rnd.dataset_key == "B":
         configuration["recipe_policy"] = "lifetime_phase_then_untried_single_epoch"
         configuration.update(b_forest_attempted=forest_attempted, b_forest_action_reason=forest_reason,

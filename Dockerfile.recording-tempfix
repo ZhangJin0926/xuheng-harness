@@ -1,0 +1,6 @@
+ARG PARENT_IMAGE=xuheng-harness:b-bounded-c-fused-recorded-20261128
+FROM ${PARENT_IMAGE}
+COPY contest_submission.py /app/contest_submission.py
+COPY contest_baselines/A/model.py contest_baselines/A/train.py contest_baselines/A/a_reviewer.py contest_baselines/A/a_reviewer_core.py contest_baselines/A/paired_policy.py /app/contest_baselines/A/
+COPY src/evo_engine/swan_records.py /app/src/evo_engine/swan_records.py
+LABEL org.opencontainers.image.version="a-paired-b-bounded-c-fused-recorded-tempfix-20261128"

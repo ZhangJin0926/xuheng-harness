@@ -67,7 +67,7 @@
     "vendor/contest-harness-sdk-1.0.4/README.md": "9992212fcc82374fad8ead814dc26ffbc5feda661de7e21211d6726a6b94de39",
     "vendor/contest-harness-sdk-1.0.4/template/harness.py": "6ef17e7dfd73558daf8464f7be8b1e963ccf103c76638c623911ec5c334c93f5"
   },
-  "source_base": "https://github.com/ZhangJin0926/xuheng-harness/commit/6628a715135b92c09349cebfd5035c47db81918b",
+  "source_base": "下一阶段提交/21_R32平台试跑/后续优化/B有界与C数值核组合/源码",
   "base_image": "sha256:c73cdabc1641793a49a84b090466137132c00cfcbe51073405676f05a561f5c5",
   "image": "sha256:302ed4c2f5f366abb03d02b197cfe4c2675d9e313c3744a3a81000881c706560",
   "modified_existing_files": [
@@ -81,5 +81,9 @@
     "contest_baselines/C/tree_predict_fused.c"
   ],
   "packaged_data_or_weights": false,
-  "source_parent_commit": "https://github.com/ZhangJin0926/xuheng-harness/commit/7e45992c8fd38823afc025e6c47699c919990cf2"
+  "publication_provenance_normalization": {
+    "private_absolute_path_removed": true,
+    "original_manifest_sha256": "e02ef30c19c1941a711c977db178d48bcbddbf531e39a9e11b3557666969fa10",
+    "code_unchanged": true
+  }
 }
