@@ -1,0 +1,79 @@
+--- candidate/contest_baselines/A/train.py
++++ control/contest_baselines/A/train.py
+@@ -2,3 +2,2 @@
+ import argparse
+-import hashlib
+ from datetime import datetime, timezone
+@@ -19,9 +18,2 @@
+ import numpy as np
+-
+-if __package__:
+-    from .a_reviewer import META_KEY, apply_reviewer, fit_reviewer
+-    from .paired_policy import choose_candidate
+-else:
+-    from a_reviewer import META_KEY, apply_reviewer, fit_reviewer
+-    from paired_policy import choose_candidate
+ 
+@@ -91,13 +83,2 @@
+     train = read_dataset(train_path, config["task"], classes)
+-    reviewer, reviewer_audit = None, None
+-    if config["profile"] == "A" and resume:
+-        reviewer_started = time.monotonic()
+-        reviewer, reviewer_audit = fit_reviewer(train["x"], train["y"], classes, train["sha256"])
+-        reviewer_audit["fit_wall_seconds"] = time.monotonic() - reviewer_started
+-        reviewer_audit["source_fitted"] = reviewer is not None
+-        reviewer_audit["enabled"] = False
+-        reviewer_audit["frozen_payload_sha256_before_validation"] = (
+-            hashlib.sha256(json.dumps(reviewer, sort_keys=True, separators=(",", ":"), allow_nan=False)
+-                           .encode("utf-8")).hexdigest() if reviewer is not None else None
+-        )
+     validation = read_dataset(validation_path, config["task"], classes, train["paths"])
+@@ -132,5 +113,2 @@
+     validation_before = metrics(model, validation, predicted=prediction_before)
+-    if reviewer_audit is not None:
+-        reviewer_audit["parent_had_reviewer"] = META_KEY in model.meta
+-        model.meta.pop(META_KEY, None)
+     started = time.monotonic()
+@@ -158,4 +136,4 @@
+         model.save(checkpoint)
+-        if observe_validation is not None or reviewer_audit is not None:
+-            # Measure the exact persisted candidate on the same projection used for risk.
++        if observe_validation is not None:
++            # The metrics and risk guard evaluate the exact persisted candidate.
+             evaluation_start = time.monotonic()
+@@ -163,29 +141,5 @@
+             prediction_after = persisted.predict(validation["x"])
+-            if reviewer_audit is not None:
+-                reviewed = None if reviewer is None else apply_reviewer(
+-                    reviewer, validation["x"], prediction_after, classes,
+-                )
+-                use_head, pair = choose_candidate(validation["y"], prediction_after, reviewed, classes)
+-                pair["native_persisted_checkpoint_sha256"] = checkpoint_digest(checkpoint)
+-                if use_head:
+-                    # Preserve the native candidate until the reviewed checkpoint passes readback.
+-                    with_head = staging / "reviewed.npz"
+-                    persisted.meta[META_KEY] = reviewer
+-                    persisted.save(with_head)
+-                    reviewed_checkpoint = Model.load(with_head)
+-                    reviewed_prediction = reviewed_checkpoint.predict(validation["x"])
+-                    if np.array_equal(reviewed_prediction, reviewed):
+-                        os.replace(with_head, checkpoint)
+-                        persisted, prediction_after = reviewed_checkpoint, reviewed_prediction
+-                    else:
+-                        with_head.unlink()
+-                        use_head = False
+-                        pair.update(choice="native", reason="reviewed_persistence_mismatch")
+-                reviewer_audit["enabled"] = use_head
+-                reviewer_audit["validation_pair"] = pair
+-                duration += reviewer_audit["fit_wall_seconds"]
+             records[-1]["validation"] = metrics(persisted, validation, predicted=prediction_after)
+             duration += time.monotonic() - evaluation_start
+-            if observe_validation is not None:
+-                observe_validation(validation["y"], prediction_before, prediction_after, classes)
++            observe_validation(validation["y"], prediction_before, prediction_after, classes)
+         report = {"format": "contest.cpu-baseline-report.v1", "profile": config["profile"], "task": config["task"],
+@@ -209,4 +163,2 @@
+                   "label_provenance": provenance, "created_at": datetime.now(timezone.utc).isoformat()}
+-        if reviewer_audit is not None:
+-            report["configuration"]["a_reviewer"] = reviewer_audit
+         if objective == "common_gain_js030":

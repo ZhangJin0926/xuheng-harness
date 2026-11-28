@@ -1,0 +1,14 @@
+--- candidate/contest_baselines/A/model.py
++++ control/contest_baselines/A/model.py
+@@ -242,10 +242,3 @@
+             result = np.exp(logits)
+-            probabilities = result / result.sum(axis=1, keepdims=True)
+-            if "a_round_logistic_reviewer_v1" in self.meta:
+-                if __package__:
+-                    from .a_reviewer import META_KEY, apply_reviewer
+-                else:
+-                    from a_reviewer import META_KEY, apply_reviewer
+-                return apply_reviewer(self.meta[META_KEY], x, probabilities, self.meta["classes"])
+-            return probabilities
++            return result / result.sum(axis=1, keepdims=True)
+         return np.maximum(0, logits[:, 0] * self.meta["target_scale"] + self.meta["target_mean"])

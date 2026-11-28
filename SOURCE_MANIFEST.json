@@ -1,13 +1,83 @@
 {
-  "kind": "optional_B_and_C_kernel_source_only",
+  "base_archive_sha256": "a70151c473fa23d941fcb35ea24effd5329b919e7f1fb13d622425a57b353efe",
+  "base_image_tag": "xuheng-harness:b-bounded-c-native-research-20261128",
+  "base_local_image_id": "sha256:c73cdabc1641793a49a84b090466137132c00cfcbe51073405676f05a561f5c5",
+  "base_provenance_sha256": "69405990a4f73a63d4978ba12b319ee23b95559f191de079d941e22f67361486",
+  "base_source_commit": "7e45992c8fd38823afc025e6c47699c919990cf2",
+  "kind": "a_paired_b_bounded_c_native_source_only",
+  "manifest_excluded_from_own_member_digests": true,
   "members": {
-    "contest_baselines/__init__.py": {
-      "bytes": 81,
-      "sha256": "d1de8cca7d7446460ac38eadae619d86f7d0fe5c6e9c8a575944cf6ee5e88a5f"
+    "CONTEST_README.md": {
+      "bytes": 6618,
+      "sha256": "e2c6dd696af3ac9bd027a01000fc52819c0c84dd29798d0397a545d11b9d4d18"
+    },
+    "C_KERNEL_PROVENANCE.json": {
+      "bytes": 1145,
+      "sha256": "88568345dd5abbe6a5b2da2bcb8aeb755f5ef289dd5114abd8a2e1f23155123b"
+    },
+    "Dockerfile.a-paired-combined": {
+      "bytes": 584,
+      "sha256": "15032b41f33b0a56a7480041461d07c64dbf085a7ff1413e56551b75ad5bc2ed"
+    },
+    "Dockerfile.bounded-research": {
+      "bytes": 470,
+      "sha256": "abc0cd6446ff934679c47cf229dd97b734b42615d0f78ae4629a5945a3730b9e"
+    },
+    "Dockerfile.bounded-research.dockerignore": {
+      "bytes": 79,
+      "sha256": "106122748f8409d438257bf4e58e1bd931298fb01e59396cf0360a90a40c2a87"
+    },
+    "Dockerfile.combined-research": {
+      "bytes": 600,
+      "sha256": "9e7c0db29c644710c160b24f4a79f0b9b45f349e9e7569c89663f722ef2d4ff5"
+    },
+    "Dockerfile.combined-research.dockerignore": {
+      "bytes": 79,
+      "sha256": "106122748f8409d438257bf4e58e1bd931298fb01e59396cf0360a90a40c2a87"
+    },
+    "Dockerfile.contest": {
+      "bytes": 1172,
+      "sha256": "d8ee7657f6937d441ff0a010d45cca39aed1dfe86f07320456eb0be43270b02f"
+    },
+    "Dockerfile.contest.dockerignore": {
+      "bytes": 862,
+      "sha256": "88cbc958604fe9300fcbd50ec8727f9f7b5a7d6e31e10be22a43f82f2c2f8e41"
+    },
+    "Dockerfile.kernel-builder": {
+      "bytes": 435,
+      "sha256": "f1c33d4112439fe4ee73b6d621e6d80d2ced3236a5e65ad71bea59e6f9c6af88"
+    },
+    "Dockerfile.r76-overlay": {
+      "bytes": 377,
+      "sha256": "19c54a84e47e264cf7474fd80196a51af1abb091b2f26390cf7c0bce44eae3e0"
+    },
+    "Dockerfile.r76-overlay.dockerignore": {
+      "bytes": 230,
+      "sha256": "7846643b76c3a4e05ae737d0a98a882f532961b34f8614dfb100208cb7ff0952"
+    },
+    "README_A配对组合.md": {
+      "bytes": 2082,
+      "sha256": "457801bb41e7e74cae120e082e115818814a7e96df155f8516705b63d06f121e"
+    },
+    "README_组合研究对照.md": {
+      "bytes": 3844,
+      "sha256": "608d2d6b2810200c32c31ecbafc7163d4638762a0ab4de482463c07db972a9d6"
+    },
+    "RESEARCH_README.md": {
+      "bytes": 1967,
+      "sha256": "d781612b856e3dedb8c3707cccc8c8aeddbc6891bf9c0d56948cd24f3af18b28"
     },
     "contest_baselines/A/__init__.py": {
       "bytes": 78,
       "sha256": "3363d6112a78e5b4de3508da13e543708fc6a9019c65f3c8bcecb5178a321d7a"
+    },
+    "contest_baselines/A/a_reviewer.py": {
+      "bytes": 6685,
+      "sha256": "d7ec75507e820a33811ede2ef921c1a62fc99cb4eb9d5dac918bf863902c16d3"
+    },
+    "contest_baselines/A/a_reviewer_core.py": {
+      "bytes": 11049,
+      "sha256": "abe59bdb07a091a627963eb421622288d3a2272d6a410d9e94a7f17bd27f04be"
     },
     "contest_baselines/A/configs/A.json": {
       "bytes": 229,
@@ -18,16 +88,20 @@
       "sha256": "ee26ee4167c6a9cfa2be750b38f7bbea7aec32d2c08c32e7c6dc970a89491c9c"
     },
     "contest_baselines/A/model.py": {
-      "bytes": 17353,
-      "sha256": "4d47c877b406a27b0d5bfb33c41d576f09695914551c7c4273015558865248ad"
+      "bytes": 17745,
+      "sha256": "e9a18392d476b293e6a68ac2733e1a4296867433f90245376246401ec1232b2b"
+    },
+    "contest_baselines/A/paired_policy.py": {
+      "bytes": 4616,
+      "sha256": "117aa2f1e6d218fd8843698ef7624244a0a942aa1263419a1e02f7c3d73a4720"
     },
     "contest_baselines/A/predict.py": {
       "bytes": 1568,
       "sha256": "4640737ea2e330ab1549019e62976ef0c5f58d7c6640d9f655fcc76b8c5f3a92"
     },
     "contest_baselines/A/train.py": {
-      "bytes": 12753,
-      "sha256": "42d37910bca7ce797241303e6ece897f0f9479e8b5d7dbc5cbbe732ba53487ac"
+      "bytes": 15489,
+      "sha256": "48616163bc4f7e18cc1e1f2a78021216008b29796627007e6e981d754a7fb286"
     },
     "contest_baselines/B/__init__.py": {
       "bytes": 78,
@@ -97,157 +171,57 @@
       "bytes": 1201,
       "sha256": "8496eaf7b804f5e7530e07e2040610814f670c7444c089db67df1699a0ebc469"
     },
-    "CONTEST_README.md": {
-      "bytes": 6618,
-      "sha256": "e2c6dd696af3ac9bd027a01000fc52819c0c84dd29798d0397a545d11b9d4d18"
+    "contest_baselines/__init__.py": {
+      "bytes": 81,
+      "sha256": "d1de8cca7d7446460ac38eadae619d86f7d0fe5c6e9c8a575944cf6ee5e88a5f"
     },
     "contest_submission.py": {
-      "bytes": 19629,
-      "sha256": "ebeef073bbcb5bc72ff6586a3b30b6969e8d6a9811cd991809897644eb0a1e72"
-    },
-    "Dockerfile.bounded-research": {
-      "bytes": 470,
-      "sha256": "abc0cd6446ff934679c47cf229dd97b734b42615d0f78ae4629a5945a3730b9e"
-    },
-    "Dockerfile.bounded-research.dockerignore": {
-      "bytes": 79,
-      "sha256": "106122748f8409d438257bf4e58e1bd931298fb01e59396cf0360a90a40c2a87"
-    },
-    "Dockerfile.combined-research": {
-      "bytes": 600,
-      "sha256": "9e7c0db29c644710c160b24f4a79f0b9b45f349e9e7569c89663f722ef2d4ff5"
-    },
-    "Dockerfile.combined-research.dockerignore": {
-      "bytes": 79,
-      "sha256": "106122748f8409d438257bf4e58e1bd931298fb01e59396cf0360a90a40c2a87"
-    },
-    "Dockerfile.contest": {
-      "bytes": 1172,
-      "sha256": "d8ee7657f6937d441ff0a010d45cca39aed1dfe86f07320456eb0be43270b02f"
-    },
-    "Dockerfile.contest.dockerignore": {
-      "bytes": 862,
-      "sha256": "88cbc958604fe9300fcbd50ec8727f9f7b5a7d6e31e10be22a43f82f2c2f8e41"
-    },
-    "Dockerfile.kernel-builder": {
-      "bytes": 435,
-      "sha256": "f1c33d4112439fe4ee73b6d621e6d80d2ced3236a5e65ad71bea59e6f9c6af88"
-    },
-    "Dockerfile.r76-overlay": {
-      "bytes": 377,
-      "sha256": "19c54a84e47e264cf7474fd80196a51af1abb091b2f26390cf7c0bce44eae3e0"
-    },
-    "Dockerfile.r76-overlay.dockerignore": {
-      "bytes": 230,
-      "sha256": "7846643b76c3a4e05ae737d0a98a882f532961b34f8614dfb100208cb7ff0952"
+      "bytes": 19736,
+      "sha256": "62ad100f5efd70749474048355a577988f64ca20d74f4fc2d47c059a99cf3463"
     },
     "requirements-contest.txt": {
       "bytes": 83,
       "sha256": "d067e16c3eda77dbe9193c97705f5142c91fc806099555b35d72ae44e59a66ad"
     },
-    "RESEARCH_README.md": {
+    "research_tests/00_组合验证方案.md": {
+      "bytes": 2502,
+      "sha256": "7c2e66a02a313de0af55454e6a2b6989d2afa8179f10bade729f43dd47e5dbfc"
+    },
+    "research_tests/pair_c_prediction.py": {
+      "bytes": 4281,
+      "sha256": "3da9fab771c47a00bf0e8fb5fee5c49a202d6edcdc5a3d5953791cb39e43887e"
+    },
+    "research_tests/reference_runtime/CONTEST_README.md": {
+      "bytes": 6618,
+      "sha256": "e2c6dd696af3ac9bd027a01000fc52819c0c84dd29798d0397a545d11b9d4d18"
+    },
+    "research_tests/reference_runtime/Dockerfile.bounded-research": {
+      "bytes": 470,
+      "sha256": "abc0cd6446ff934679c47cf229dd97b734b42615d0f78ae4629a5945a3730b9e"
+    },
+    "research_tests/reference_runtime/Dockerfile.bounded-research.dockerignore": {
+      "bytes": 79,
+      "sha256": "106122748f8409d438257bf4e58e1bd931298fb01e59396cf0360a90a40c2a87"
+    },
+    "research_tests/reference_runtime/Dockerfile.contest": {
+      "bytes": 1172,
+      "sha256": "d8ee7657f6937d441ff0a010d45cca39aed1dfe86f07320456eb0be43270b02f"
+    },
+    "research_tests/reference_runtime/Dockerfile.contest.dockerignore": {
+      "bytes": 862,
+      "sha256": "88cbc958604fe9300fcbd50ec8727f9f7b5a7d6e31e10be22a43f82f2c2f8e41"
+    },
+    "research_tests/reference_runtime/Dockerfile.r76-overlay": {
+      "bytes": 377,
+      "sha256": "19c54a84e47e264cf7474fd80196a51af1abb091b2f26390cf7c0bce44eae3e0"
+    },
+    "research_tests/reference_runtime/Dockerfile.r76-overlay.dockerignore": {
+      "bytes": 230,
+      "sha256": "7846643b76c3a4e05ae737d0a98a882f532961b34f8614dfb100208cb7ff0952"
+    },
+    "research_tests/reference_runtime/RESEARCH_README.md": {
       "bytes": 1967,
       "sha256": "d781612b856e3dedb8c3707cccc8c8aeddbc6891bf9c0d56948cd24f3af18b28"
-    },
-    "src/evo_engine/__init__.py": {
-      "bytes": 109,
-      "sha256": "fe7359322384b314c50af6dfcc88e8301f0092a8f830636d1235c8ff48dab4f2"
-    },
-    "src/evo_engine/contest_model.py": {
-      "bytes": 7072,
-      "sha256": "3490893bf66dbe308089ed89fe70af6c7a8db0c34fd429e77b51227c46b85a96"
-    },
-    "src/evo_engine/prediction_features.py": {
-      "bytes": 2432,
-      "sha256": "1f642cd2571e35e14e336bf32b2b29499f0582850753f21f31bbf415f063de80"
-    },
-    "src/evo_engine/review_protocol.py": {
-      "bytes": 1244,
-      "sha256": "0e2f99d5ce0ef79d2f92779a763863ae8dd75769b06d2ad263fa2db921dde629"
-    },
-    "src/evo_engine/strategy_catalog.json": {
-      "bytes": 633,
-      "sha256": "2fc69049cb74073a9960a6ad7b8c5e6be832f47abb57e422b91a1875981e0ca9"
-    },
-    "src/evo_engine/strategy_catalog.py": {
-      "bytes": 459,
-      "sha256": "0a2073a91fa06b195179edb207ca8600ffa6ab5b918231d0c1cee63bfd1cfc56"
-    },
-    "src/evo_engine/swan_records.py": {
-      "bytes": 3043,
-      "sha256": "d05d7b6e852a1022ded684dcee70021a457e86283431aef816acb06532ce9d29"
-    },
-    "tools/analyze_contest_drift.py": {
-      "bytes": 3945,
-      "sha256": "79389e53242045ab8745f605b9f8cb527128c83d8424fca5a11e1da077673842"
-    },
-    "tools/check_contest_container.ps1": {
-      "bytes": 4546,
-      "sha256": "07b9385d294d379ebcade8e0c8263dfcb13563736584fb3b09517960a3c711bd"
-    },
-    "tools/check_contest_training_in_container.ps1": {
-      "bytes": 3606,
-      "sha256": "65bf488ec11aa90d81e6850b5b582aa8b3d062bad41431e031f3a981096c5953"
-    },
-    "tools/verify_contest_sdk.py": {
-      "bytes": 28591,
-      "sha256": "4e88620dd9526a02d6cea649cd8904b949ba745c50ed4fe7df1c468a11666687"
-    },
-    "vendor/contest-harness-sdk-1.0.4/contest_harness/__init__.py": {
-      "bytes": 605,
-      "sha256": "eb610b6a10989bb099b5d8ff17f6fa21fbe0ec74d1755fdd49c8334b7b69d390"
-    },
-    "vendor/contest-harness-sdk-1.0.4/contest_harness/__main__.py": {
-      "bytes": 63,
-      "sha256": "f7823547b47bbcd01220fb07ed71a2f0555e5ad5f5f3862cf2fbd149e3002f3a"
-    },
-    "vendor/contest-harness-sdk-1.0.4/contest_harness/cli.py": {
-      "bytes": 2788,
-      "sha256": "989160095a767588eac1bedb599369a23b631396b0d7b8053d9fbefdad64ed7e"
-    },
-    "vendor/contest-harness-sdk-1.0.4/contest_harness/data.py": {
-      "bytes": 928,
-      "sha256": "b4337be78fd48154702ec34520448185c670979f6de2caeb37b0b358694b5508"
-    },
-    "vendor/contest-harness-sdk-1.0.4/contest_harness/errors.py": {
-      "bytes": 339,
-      "sha256": "34bade6079dd8ee3224313d4a6808f13598d7fe18dd0fe99c2a56aa375a5ea7a"
-    },
-    "vendor/contest-harness-sdk-1.0.4/contest_harness/predict.py": {
-      "bytes": 4838,
-      "sha256": "2d6a4d5f5a5d41ed3103e7f2783bfd27c0e47581379e1d7390a09c5c28311df5"
-    },
-    "vendor/contest-harness-sdk-1.0.4/contest_harness/protocol.py": {
-      "bytes": 1133,
-      "sha256": "145de5d4d05abc6fa96d6af8a3580cecbd2320402d032a34791169501b10d157"
-    },
-    "vendor/contest-harness-sdk-1.0.4/contest_harness/round.py": {
-      "bytes": 23280,
-      "sha256": "fa8980928ae61d4b6609c6c02833acde5d898e179579b5c46aed59c25913fc3d"
-    },
-    "vendor/contest-harness-sdk-1.0.4/contest_harness/transport.py": {
-      "bytes": 6254,
-      "sha256": "ad44a367c6b75b2b0ea067dcdd9432834cb5dd3c739d994a62ec86dcb19888f8"
-    },
-    "vendor/contest-harness-sdk-1.0.4/HARNESS_SDK.md": {
-      "bytes": 13434,
-      "sha256": "6d02c89f8e5d566879806975d75ff94f951009c005599d232b5989bda96fe55c"
-    },
-    "vendor/contest-harness-sdk-1.0.4/pyproject.toml": {
-      "bytes": 413,
-      "sha256": "92f2fbb8f2d817c6120913c236c57f3336c00f6c6f3193d9b28b8a48113aae64"
-    },
-    "vendor/contest-harness-sdk-1.0.4/README.md": {
-      "bytes": 1972,
-      "sha256": "9992212fcc82374fad8ead814dc26ffbc5feda661de7e21211d6726a6b94de39"
-    },
-    "vendor/contest-harness-sdk-1.0.4/template/harness.py": {
-      "bytes": 204,
-      "sha256": "6ef17e7dfd73558daf8464f7be8b1e963ccf103c76638c623911ec5c334c93f5"
-    },
-    "research_tests/reference_runtime/contest_baselines/__init__.py": {
-      "bytes": 81,
-      "sha256": "d1de8cca7d7446460ac38eadae619d86f7d0fe5c6e9c8a575944cf6ee5e88a5f"
     },
     "research_tests/reference_runtime/contest_baselines/A/__init__.py": {
       "bytes": 78,
@@ -333,45 +307,17 @@
       "bytes": 1201,
       "sha256": "8496eaf7b804f5e7530e07e2040610814f670c7444c089db67df1699a0ebc469"
     },
-    "research_tests/reference_runtime/CONTEST_README.md": {
-      "bytes": 6618,
-      "sha256": "e2c6dd696af3ac9bd027a01000fc52819c0c84dd29798d0397a545d11b9d4d18"
+    "research_tests/reference_runtime/contest_baselines/__init__.py": {
+      "bytes": 81,
+      "sha256": "d1de8cca7d7446460ac38eadae619d86f7d0fe5c6e9c8a575944cf6ee5e88a5f"
     },
     "research_tests/reference_runtime/contest_submission.py": {
       "bytes": 19629,
       "sha256": "ebeef073bbcb5bc72ff6586a3b30b6969e8d6a9811cd991809897644eb0a1e72"
     },
-    "research_tests/reference_runtime/Dockerfile.bounded-research": {
-      "bytes": 470,
-      "sha256": "abc0cd6446ff934679c47cf229dd97b734b42615d0f78ae4629a5945a3730b9e"
-    },
-    "research_tests/reference_runtime/Dockerfile.bounded-research.dockerignore": {
-      "bytes": 79,
-      "sha256": "106122748f8409d438257bf4e58e1bd931298fb01e59396cf0360a90a40c2a87"
-    },
-    "research_tests/reference_runtime/Dockerfile.contest": {
-      "bytes": 1172,
-      "sha256": "d8ee7657f6937d441ff0a010d45cca39aed1dfe86f07320456eb0be43270b02f"
-    },
-    "research_tests/reference_runtime/Dockerfile.contest.dockerignore": {
-      "bytes": 862,
-      "sha256": "88cbc958604fe9300fcbd50ec8727f9f7b5a7d6e31e10be22a43f82f2c2f8e41"
-    },
-    "research_tests/reference_runtime/Dockerfile.r76-overlay": {
-      "bytes": 377,
-      "sha256": "19c54a84e47e264cf7474fd80196a51af1abb091b2f26390cf7c0bce44eae3e0"
-    },
-    "research_tests/reference_runtime/Dockerfile.r76-overlay.dockerignore": {
-      "bytes": 230,
-      "sha256": "7846643b76c3a4e05ae737d0a98a882f532961b34f8614dfb100208cb7ff0952"
-    },
     "research_tests/reference_runtime/requirements-contest.txt": {
       "bytes": 83,
       "sha256": "d067e16c3eda77dbe9193c97705f5142c91fc806099555b35d72ae44e59a66ad"
-    },
-    "research_tests/reference_runtime/RESEARCH_README.md": {
-      "bytes": 1967,
-      "sha256": "d781612b856e3dedb8c3707cccc8c8aeddbc6891bf9c0d56948cd24f3af18b28"
     },
     "research_tests/reference_runtime/src/evo_engine/__init__.py": {
       "bytes": 109,
@@ -417,6 +363,14 @@
       "bytes": 28591,
       "sha256": "4e88620dd9526a02d6cea649cd8904b949ba745c50ed4fe7df1c468a11666687"
     },
+    "research_tests/reference_runtime/vendor/contest-harness-sdk-1.0.4/HARNESS_SDK.md": {
+      "bytes": 13434,
+      "sha256": "6d02c89f8e5d566879806975d75ff94f951009c005599d232b5989bda96fe55c"
+    },
+    "research_tests/reference_runtime/vendor/contest-harness-sdk-1.0.4/README.md": {
+      "bytes": 1972,
+      "sha256": "9992212fcc82374fad8ead814dc26ffbc5feda661de7e21211d6726a6b94de39"
+    },
     "research_tests/reference_runtime/vendor/contest-harness-sdk-1.0.4/contest_harness/__init__.py": {
       "bytes": 605,
       "sha256": "eb610b6a10989bb099b5d8ff17f6fa21fbe0ec74d1755fdd49c8334b7b69d390"
@@ -453,56 +407,157 @@
       "bytes": 6254,
       "sha256": "ad44a367c6b75b2b0ea067dcdd9432834cb5dd3c739d994a62ec86dcb19888f8"
     },
-    "research_tests/reference_runtime/vendor/contest-harness-sdk-1.0.4/HARNESS_SDK.md": {
-      "bytes": 13434,
-      "sha256": "6d02c89f8e5d566879806975d75ff94f951009c005599d232b5989bda96fe55c"
-    },
     "research_tests/reference_runtime/vendor/contest-harness-sdk-1.0.4/pyproject.toml": {
       "bytes": 413,
       "sha256": "92f2fbb8f2d817c6120913c236c57f3336c00f6c6f3193d9b28b8a48113aae64"
-    },
-    "research_tests/reference_runtime/vendor/contest-harness-sdk-1.0.4/README.md": {
-      "bytes": 1972,
-      "sha256": "9992212fcc82374fad8ead814dc26ffbc5feda661de7e21211d6726a6b94de39"
     },
     "research_tests/reference_runtime/vendor/contest-harness-sdk-1.0.4/template/harness.py": {
       "bytes": 204,
       "sha256": "6ef17e7dfd73558daf8464f7be8b1e963ccf103c76638c623911ec5c334c93f5"
     },
-    "README_组合研究对照.md": {
-      "bytes": 3844,
-      "sha256": "608d2d6b2810200c32c31ecbafc7163d4638762a0ab4de482463c07db972a9d6"
+    "research_tests/run_container.ps1": {
+      "bytes": 1782,
+      "sha256": "252735757e25be6a3dd8ccc710d43fc398c784edb4b57d270660d57cdc36a145"
     },
     "research_tests/run_functional.py": {
       "bytes": 13065,
       "sha256": "993d41f39cb88c3e8a54b97bd6191fb4484232a59441da09f98e00fcc9bb4a55"
     },
-    "research_tests/verify_combo_against_B.py": {
-      "bytes": 5294,
-      "sha256": "1c85556a139585201cfad6ef430ca8a5c0f8310be1db5b3da3bffd7afeb53e3a"
-    },
-    "research_tests/pair_c_prediction.py": {
-      "bytes": 4281,
-      "sha256": "3da9fab771c47a00bf0e8fb5fee5c49a202d6edcdc5a3d5953791cb39e43887e"
-    },
-    "research_tests/00_组合验证方案.md": {
-      "bytes": 2502,
-      "sha256": "7c2e66a02a313de0af55454e6a2b6989d2afa8179f10bade729f43dd47e5dbfc"
-    },
     "research_tests/testing/evidence_host.py": {
       "bytes": 39252,
       "sha256": "41d6b4bda5c55ae5e5414dec72c863737f80f563f9edd80ba09b815392aa2027"
     },
-    "research_tests/run_container.ps1": {
-      "bytes": 1782,
-      "sha256": "252735757e25be6a3dd8ccc710d43fc398c784edb4b57d270660d57cdc36a145"
+    "research_tests/verify_combo_against_B.py": {
+      "bytes": 5294,
+      "sha256": "1c85556a139585201cfad6ef430ca8a5c0f8310be1db5b3da3bffd7afeb53e3a"
     },
-    "C_KERNEL_PROVENANCE.json": {
-      "bytes": 1145,
-      "sha256": "88568345dd5abbe6a5b2da2bcb8aeb755f5ef289dd5114abd8a2e1f23155123b"
+    "src/evo_engine/__init__.py": {
+      "bytes": 109,
+      "sha256": "fe7359322384b314c50af6dfcc88e8301f0092a8f830636d1235c8ff48dab4f2"
+    },
+    "src/evo_engine/contest_model.py": {
+      "bytes": 7072,
+      "sha256": "3490893bf66dbe308089ed89fe70af6c7a8db0c34fd429e77b51227c46b85a96"
+    },
+    "src/evo_engine/prediction_features.py": {
+      "bytes": 2432,
+      "sha256": "1f642cd2571e35e14e336bf32b2b29499f0582850753f21f31bbf415f063de80"
+    },
+    "src/evo_engine/review_protocol.py": {
+      "bytes": 1244,
+      "sha256": "0e2f99d5ce0ef79d2f92779a763863ae8dd75769b06d2ad263fa2db921dde629"
+    },
+    "src/evo_engine/strategy_catalog.json": {
+      "bytes": 633,
+      "sha256": "2fc69049cb74073a9960a6ad7b8c5e6be832f47abb57e422b91a1875981e0ca9"
+    },
+    "src/evo_engine/strategy_catalog.py": {
+      "bytes": 459,
+      "sha256": "0a2073a91fa06b195179edb207ca8600ffa6ab5b918231d0c1cee63bfd1cfc56"
+    },
+    "src/evo_engine/swan_records.py": {
+      "bytes": 3043,
+      "sha256": "d05d7b6e852a1022ded684dcee70021a457e86283431aef816acb06532ce9d29"
+    },
+    "tools/analyze_contest_drift.py": {
+      "bytes": 3945,
+      "sha256": "79389e53242045ab8745f605b9f8cb527128c83d8424fca5a11e1da077673842"
+    },
+    "tools/check_contest_container.ps1": {
+      "bytes": 4546,
+      "sha256": "07b9385d294d379ebcade8e0c8263dfcb13563736584fb3b09517960a3c711bd"
+    },
+    "tools/check_contest_training_in_container.ps1": {
+      "bytes": 3606,
+      "sha256": "65bf488ec11aa90d81e6850b5b582aa8b3d062bad41431e031f3a981096c5953"
+    },
+    "tools/verify_contest_sdk.py": {
+      "bytes": 28591,
+      "sha256": "4e88620dd9526a02d6cea649cd8904b949ba745c50ed4fe7df1c468a11666687"
+    },
+    "vendor/contest-harness-sdk-1.0.4/HARNESS_SDK.md": {
+      "bytes": 13434,
+      "sha256": "6d02c89f8e5d566879806975d75ff94f951009c005599d232b5989bda96fe55c"
+    },
+    "vendor/contest-harness-sdk-1.0.4/README.md": {
+      "bytes": 1972,
+      "sha256": "9992212fcc82374fad8ead814dc26ffbc5feda661de7e21211d6726a6b94de39"
+    },
+    "vendor/contest-harness-sdk-1.0.4/contest_harness/__init__.py": {
+      "bytes": 605,
+      "sha256": "eb610b6a10989bb099b5d8ff17f6fa21fbe0ec74d1755fdd49c8334b7b69d390"
+    },
+    "vendor/contest-harness-sdk-1.0.4/contest_harness/__main__.py": {
+      "bytes": 63,
+      "sha256": "f7823547b47bbcd01220fb07ed71a2f0555e5ad5f5f3862cf2fbd149e3002f3a"
+    },
+    "vendor/contest-harness-sdk-1.0.4/contest_harness/cli.py": {
+      "bytes": 2788,
+      "sha256": "989160095a767588eac1bedb599369a23b631396b0d7b8053d9fbefdad64ed7e"
+    },
+    "vendor/contest-harness-sdk-1.0.4/contest_harness/data.py": {
+      "bytes": 928,
+      "sha256": "b4337be78fd48154702ec34520448185c670979f6de2caeb37b0b358694b5508"
+    },
+    "vendor/contest-harness-sdk-1.0.4/contest_harness/errors.py": {
+      "bytes": 339,
+      "sha256": "34bade6079dd8ee3224313d4a6808f13598d7fe18dd0fe99c2a56aa375a5ea7a"
+    },
+    "vendor/contest-harness-sdk-1.0.4/contest_harness/predict.py": {
+      "bytes": 4838,
+      "sha256": "2d6a4d5f5a5d41ed3103e7f2783bfd27c0e47581379e1d7390a09c5c28311df5"
+    },
+    "vendor/contest-harness-sdk-1.0.4/contest_harness/protocol.py": {
+      "bytes": 1133,
+      "sha256": "145de5d4d05abc6fa96d6af8a3580cecbd2320402d032a34791169501b10d157"
+    },
+    "vendor/contest-harness-sdk-1.0.4/contest_harness/round.py": {
+      "bytes": 23280,
+      "sha256": "fa8980928ae61d4b6609c6c02833acde5d898e179579b5c46aed59c25913fc3d"
+    },
+    "vendor/contest-harness-sdk-1.0.4/contest_harness/transport.py": {
+      "bytes": 6254,
+      "sha256": "ad44a367c6b75b2b0ea067dcdd9432834cb5dd3c739d994a62ec86dcb19888f8"
+    },
+    "vendor/contest-harness-sdk-1.0.4/pyproject.toml": {
+      "bytes": 413,
+      "sha256": "92f2fbb8f2d817c6120913c236c57f3336c00f6c6f3193d9b28b8a48113aae64"
+    },
+    "vendor/contest-harness-sdk-1.0.4/template/harness.py": {
+      "bytes": 204,
+      "sha256": "6ef17e7dfd73558daf8464f7be8b1e963ccf103c76638c623911ec5c334c93f5"
     }
   },
-  "no_data_or_weights_or_prediction_archives": true,
-  "runtime_change_from_B": "C backend import, numeric FFI and C source only",
-  "portable_test_change": "removed unused workspace-depth variable only"
+  "overlay_manifest_sha256": "0796cdefdc81fa5385ef6d1e09d2e8ef9d156a833e9580c7291a0b2bafc7605d",
+  "overlay_runtime_members": {
+    "Dockerfile.a-paired-combined": {
+      "base_sha256": null,
+      "sha256": "15032b41f33b0a56a7480041461d07c64dbf085a7ff1413e56551b75ad5bc2ed"
+    },
+    "contest_baselines/A/a_reviewer.py": {
+      "base_sha256": null,
+      "sha256": "d7ec75507e820a33811ede2ef921c1a62fc99cb4eb9d5dac918bf863902c16d3"
+    },
+    "contest_baselines/A/a_reviewer_core.py": {
+      "base_sha256": null,
+      "sha256": "abe59bdb07a091a627963eb421622288d3a2272d6a410d9e94a7f17bd27f04be"
+    },
+    "contest_baselines/A/model.py": {
+      "base_sha256": "4d47c877b406a27b0d5bfb33c41d576f09695914551c7c4273015558865248ad",
+      "sha256": "e9a18392d476b293e6a68ac2733e1a4296867433f90245376246401ec1232b2b"
+    },
+    "contest_baselines/A/paired_policy.py": {
+      "base_sha256": null,
+      "sha256": "117aa2f1e6d218fd8843698ef7624244a0a942aa1263419a1e02f7c3d73a4720"
+    },
+    "contest_baselines/A/train.py": {
+      "base_sha256": "42d37910bca7ce797241303e6ece897f0f9479e8b5d7dbc5cbbe732ba53487ac",
+      "sha256": "48616163bc4f7e18cc1e1f2a78021216008b29796627007e6e981d754a7fb286"
+    },
+    "contest_submission.py": {
+      "base_sha256": "ebeef073bbcb5bc72ff6586a3b30b6969e8d6a9811cd991809897644eb0a1e72",
+      "sha256": "62ad100f5efd70749474048355a577988f64ca20d74f4fc2d47c059a99cf3463"
+    }
+  },
+  "source_only": true
 }
