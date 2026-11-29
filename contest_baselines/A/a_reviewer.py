@@ -12,6 +12,7 @@ else:
 
 __all__ = ["META_KEY", "fit_reviewer", "apply_reviewer"]
 _FOLDS = 5
+_SEEDS = (42, 7, 13, 2026, 99)
 
 
 def fit_reviewer(x, y, classes, train_sha):
@@ -113,18 +114,55 @@ def fit_reviewer(x, y, classes, train_sha):
         }
 
     try:
-        splitter = StratifiedKFold(n_splits=_FOLDS, shuffle=True, random_state=42)
-        oof_logits = np.empty(len(rows), dtype=np.float64)
-        for train, held_out in splitter.split(rows, labels):
-            oof_logits[held_out] = _logits(rows[held_out], *fit(train))
-        if not np.all(np.isfinite(oof_logits)):
-            raise FloatingPointError("invalid out-of-fold source logits")
-        ethanol_maximum = float(oof_logits[labels == ethanol].max())
-        threshold = float(np.nextafter(ethanol_maximum, np.inf))
+        # The reviewer is a binary Ethanol/Acetaldehyde model, so its OOF
+        # calibration must stratify the pair task rather than all six classes.
+        # One seed's maximum is a high-variance estimator of the negative tail;
+        # the median over fixed repeats is stable and stays training-only.
+        pair_indices = np.flatnonzero(pair)
+        pair_positive = positive[pair_indices]
+        thresholds, seed_audits, first_scores = [], [], None
+        for seed in _SEEDS:
+            scores = np.full(len(pair_indices), np.nan, dtype=np.float64)
+            splitter = StratifiedKFold(n_splits=_FOLDS, shuffle=True, random_state=seed)
+            for train_positions, held_positions in splitter.split(pair_indices, pair_positive):
+                scores[held_positions] = _logits(
+                    rows[pair_indices[held_positions]], *fit(pair_indices[train_positions]))
+            if not np.all(np.isfinite(scores)):
+                raise FloatingPointError("invalid out-of-fold source logits")
+            negative_maximum = float(scores[~pair_positive].max())
+            seed_threshold = float(np.nextafter(negative_maximum, np.inf))
+            if not np.isfinite(seed_threshold):
+                raise FloatingPointError("invalid out-of-fold threshold")
+            activated = scores >= seed_threshold
+            seed_audits.append({
+                "seed": seed,
+                "negative_logit_max": negative_maximum,
+                "threshold": seed_threshold,
+                "true_activations": int(np.count_nonzero(activated & pair_positive)),
+                "false_activations": int(np.count_nonzero(activated & ~pair_positive)),
+            })
+            thresholds.append(seed_threshold)
+            if first_scores is None:
+                first_scores = scores
+        threshold = float(np.median(thresholds))
         if not np.isfinite(threshold):
             raise FloatingPointError("invalid out-of-fold threshold")
-        audit.update(oof_ethanol_logit_max=ethanol_maximum, threshold=threshold)
-        audit["oof"] = activation_audit(oof_logits, threshold)
+        activated = first_scores >= threshold
+        audit.update(
+            oof_ethanol_logit_max=max(seed["negative_logit_max"] for seed in seed_audits),
+            oof_ethanol_logit_maxima=[seed["negative_logit_max"] for seed in seed_audits],
+            oof_thresholds=thresholds, threshold=threshold,
+            oof_protocol="repeated_pair_stratified", oof_seeds=list(_SEEDS),
+        )
+        audit["oof"] = {
+            "protocol": "first_seed_replay_at_median_threshold",
+            "seed": _SEEDS[0],
+            "class_support": {classes[ethanol]: counts[ethanol], classes[acetaldehyde]: counts[acetaldehyde]},
+            "true_activations": int(np.count_nonzero(activated & pair_positive)),
+            "false_activations": int(np.count_nonzero(activated & ~pair_positive)),
+            "negative_support": int(np.count_nonzero(~pair_positive)),
+            "seed_audits": seed_audits,
+        }
         oof_coverage_passed = 5 * audit["oof"]["true_activations"] >= counts[acetaldehyde]
         audit["oof"]["coverage_passed"] = oof_coverage_passed
 
@@ -138,7 +176,8 @@ def fit_reviewer(x, y, classes, train_sha):
         return None, audit
 
     audit["source_marginals_only"] = True
-    audit["threshold_origin"] = "next_float_above_oof_ethanol_max"
+    audit["threshold_origin"] = "median_of_next_float_above_oof_ethanol_max_per_seed"
+
 
     floor, mean, scale, coefficient, intercept = head
     audit["status"] = "fitted"
