@@ -1,5 +1,11 @@
 # 续衡引擎 赛题源码工作区
 
+## 团队复现与迭代入口
+
+团队从 develop 开功能分支。当前共同对照为已完成企业赛正式评测的 v7，冻结源码为 3364927c。协作指南列有版本状态、复现命令、评测口径和公共实验记录。 [协作指南](https://github.com/ZhangJin0926/xuheng-harness/blob/develop/协作指南.md) · [v7 冻结源码](https://github.com/ZhangJin0926/xuheng-harness/commit/3364927c2206e4e04e189d8164c0a73d5206550a)
+
+以下保留初始源码工作区的复现说明。
+
 这是精确交付包 `07_项目源代码_v2.zip` 的项目自编部分，包含 Harness 编排、CPU 模型适配、诊断与本地验证工具、Docker 配置。原文件逐字节保留，来源与摘要见 [SOURCE_PROVENANCE.json](SOURCE_PROVENANCE.json)。
 
 Harness 驱动基座配置为 `Qwen/Qwen3.8-27B`，调用接口为赛题宿主网关；本项目未对该基座做 LoRA 或全参数微调。A/B/C 工业 CPU 模型会从各自父检查点续训。公开本地验证使用宿主与模型建议替身，不能据此认定真实基座调用或正式评测已经通过。
