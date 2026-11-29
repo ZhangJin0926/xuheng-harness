@@ -120,7 +120,7 @@ def fit_reviewer(x, y, classes, train_sha):
         # the median over fixed repeats is stable and stays training-only.
         pair_indices = np.flatnonzero(pair)
         pair_positive = positive[pair_indices]
-        thresholds, seed_audits, first_scores = [], [], None
+        thresholds, seed_audits, seed_scores = [], [], []
         for seed in _SEEDS:
             scores = np.full(len(pair_indices), np.nan, dtype=np.float64)
             splitter = StratifiedKFold(n_splits=_FOLDS, shuffle=True, random_state=seed)
@@ -142,12 +142,18 @@ def fit_reviewer(x, y, classes, train_sha):
                 "false_activations": int(np.count_nonzero(activated & ~pair_positive)),
             })
             thresholds.append(seed_threshold)
-            if first_scores is None:
-                first_scores = scores
+            seed_scores.append(scores)
         threshold = float(np.median(thresholds))
         if not np.isfinite(threshold):
             raise FloatingPointError("invalid out-of-fold threshold")
-        activated = first_scores >= threshold
+        for seed_audit, scores in zip(seed_audits, seed_scores, strict=True):
+            activated = scores >= threshold
+            seed_audit["at_deployed_threshold"] = {
+                "threshold": threshold,
+                "ethanol_activations": int(np.count_nonzero(activated & ~pair_positive)),
+                "acetaldehyde_activations": int(np.count_nonzero(activated & pair_positive)),
+            }
+        first_seed = seed_audits[0]["at_deployed_threshold"]
         audit.update(
             oof_ethanol_logit_max=max(seed["negative_logit_max"] for seed in seed_audits),
             oof_ethanol_logit_maxima=[seed["negative_logit_max"] for seed in seed_audits],
@@ -158,9 +164,12 @@ def fit_reviewer(x, y, classes, train_sha):
             "protocol": "first_seed_replay_at_median_threshold",
             "seed": _SEEDS[0],
             "class_support": {classes[ethanol]: counts[ethanol], classes[acetaldehyde]: counts[acetaldehyde]},
-            "true_activations": int(np.count_nonzero(activated & pair_positive)),
-            "false_activations": int(np.count_nonzero(activated & ~pair_positive)),
-            "negative_support": int(np.count_nonzero(~pair_positive)),
+            "true_activations": first_seed["acetaldehyde_activations"],
+            "false_activations": first_seed["ethanol_activations"],
+            "negative_support": counts[ethanol],
+            "all_seeds_zero_ethanol_at_deployed_threshold": all(
+                seed["at_deployed_threshold"]["ethanol_activations"] == 0 for seed in seed_audits
+            ),
             "seed_audits": seed_audits,
         }
         oof_coverage_passed = 5 * audit["oof"]["true_activations"] >= counts[acetaldehyde]
