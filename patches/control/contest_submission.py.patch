@@ -1,0 +1,7 @@
+--- candidate/contest_submission.py
++++ control/contest_submission.py
+@@ -319,4 +319,2 @@
+     }
+-    if rnd.dataset_key == "A":
+-        configuration["a_reviewer"] = report["configuration"]["a_reviewer"]
+     if rnd.dataset_key == "B":

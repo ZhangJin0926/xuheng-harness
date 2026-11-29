@@ -1,10 +1,23 @@
 --- a/contest_baselines/A/train.py
 +++ b/contest_baselines/A/train.py
-@@ -4,2 +4,3 @@
+@@ -2,4 +2,6 @@
+ import argparse
++import hashlib
+ from datetime import datetime, timezone
  import json
 +import math
  import os
-@@ -21,4 +22,5 @@
+@@ -18,2 +20,9 @@
+ 
++if __package__:
++    from .a_reviewer import META_KEY, apply_reviewer, fit_reviewer
++    from .paired_policy import choose_candidate
++else:
++    from a_reviewer import META_KEY, apply_reviewer, fit_reviewer
++    from paired_policy import choose_candidate
++
+ ROOT = Path(__file__).resolve().parent
+@@ -21,4 +30,5 @@
  
 -def metrics(model, data):
 -    predicted = model.predict(data["x"])
@@ -12,7 +25,7 @@
 +    if predicted is None:
 +        predicted = model.predict(data["x"])
      expected = data["y"]
-@@ -39,4 +41,23 @@
+@@ -39,4 +49,23 @@
  
 +def _with_common_sensor_gain(features, labels, epoch):
 +    """Change absolute response magnitudes while preserving normalized steady responses."""
@@ -37,13 +50,30 @@
 +    if objective == "common_gain_js030" and resume is None:
 +        raise ValueError("common_gain_js030 must resume a supplied A parent checkpoint")
      output = Path(output)
-@@ -88,9 +109,20 @@
+@@ -62,2 +91,13 @@
+     train = read_dataset(train_path, config["task"], classes)
++    reviewer, reviewer_audit = None, None
++    if config["profile"] == "A" and resume:
++        reviewer_started = time.monotonic()
++        reviewer, reviewer_audit = fit_reviewer(train["x"], train["y"], classes, train["sha256"])
++        reviewer_audit["fit_wall_seconds"] = time.monotonic() - reviewer_started
++        reviewer_audit["source_fitted"] = reviewer is not None
++        reviewer_audit["enabled"] = False
++        reviewer_audit["frozen_payload_sha256_before_validation"] = (
++            hashlib.sha256(json.dumps(reviewer, sort_keys=True, separators=(",", ":"), allow_nan=False)
++                           .encode("utf-8")).hexdigest() if reviewer is not None else None
++        )
+     validation = read_dataset(validation_path, config["task"], classes, train["paths"])
+@@ -88,9 +128,23 @@
      initial_steps, initial_epochs = model.meta["steps"], model.meta["epochs"]
 -    validation_before = metrics(model, validation)
 +    if observe_validation is not None and (not callable(observe_validation) or not resume or config["profile"] != "A"):
 +        raise ValueError("Validation reuse requires a resumed A checkpoint and an observer")
 +    prediction_before = model.predict(validation["x"]) if observe_validation is not None else None
 +    validation_before = metrics(model, validation, predicted=prediction_before)
++    if reviewer_audit is not None:
++        reviewer_audit["parent_had_reviewer"] = META_KEY in model.meta
++        model.meta.pop(META_KEY, None)
      started = time.monotonic()
      records = []
 -    for _ in range(count):
@@ -63,35 +93,61 @@
 +            record["validation"] = metrics(model, validation)
 +        records.append(record)
      duration = time.monotonic() - started
-@@ -104,2 +136,10 @@
+@@ -104,2 +158,34 @@
          model.save(checkpoint)
-+        if observe_validation is not None:
-+            # The metrics and risk guard evaluate the exact persisted candidate.
++        if observe_validation is not None or reviewer_audit is not None:
++            # Measure the exact persisted candidate on the same projection used for risk.
 +            evaluation_start = time.monotonic()
 +            persisted = Model.load(checkpoint)
 +            prediction_after = persisted.predict(validation["x"])
++            if reviewer_audit is not None:
++                reviewed = None if reviewer is None else apply_reviewer(
++                    reviewer, validation["x"], prediction_after, classes,
++                )
++                use_head, pair = choose_candidate(validation["y"], prediction_after, reviewed, classes)
++                pair["native_persisted_checkpoint_sha256"] = checkpoint_digest(checkpoint)
++                if use_head:
++                    # Preserve the native candidate until the reviewed checkpoint passes readback.
++                    with_head = staging / "reviewed.npz"
++                    persisted.meta[META_KEY] = reviewer
++                    persisted.save(with_head)
++                    reviewed_checkpoint = Model.load(with_head)
++                    reviewed_prediction = reviewed_checkpoint.predict(validation["x"])
++                    if np.array_equal(reviewed_prediction, reviewed):
++                        os.replace(with_head, checkpoint)
++                        persisted, prediction_after = reviewed_checkpoint, reviewed_prediction
++                    else:
++                        with_head.unlink()
++                        use_head = False
++                        pair.update(choice="native", reason="reviewed_persistence_mismatch")
++                reviewer_audit["enabled"] = use_head
++                reviewer_audit["validation_pair"] = pair
++                duration += reviewer_audit["fit_wall_seconds"]
 +            records[-1]["validation"] = metrics(persisted, validation, predicted=prediction_after)
 +            duration += time.monotonic() - evaluation_start
-+            observe_validation(validation["y"], prediction_before, prediction_after, classes)
++            if observe_validation is not None:
++                observe_validation(validation["y"], prediction_before, prediction_after, classes)
          report = {"format": "contest.cpu-baseline-report.v1", "profile": config["profile"], "task": config["task"],
-@@ -119,5 +159,11 @@
+@@ -119,5 +205,13 @@
                        "learning_rate": model.meta["learning_rate"], "batch_size": model.meta["batch_size"],
 -                      "requested_epochs": count, "classes": model.meta["classes"]},
 +                      "requested_epochs": count, "classes": model.meta["classes"],
 +                      "objective": objective if objective != "plain" else ("sensor_gain" if sensor_gain else "baseline")},
                    "source_sha256": {name: sha256((ROOT / name).read_bytes()) for name in ("model.py", "data.py", "train.py", "predict.py")},
                    "label_provenance": provenance, "created_at": datetime.now(timezone.utc).isoformat()}
++        if reviewer_audit is not None:
++            report["configuration"]["a_reviewer"] = reviewer_audit
 +        if objective == "common_gain_js030":
 +            report["configuration"].update({"js_weight": .3, "source_pairs_per_step": 64,
 +                "source_views_per_epoch": 2 * len(train["ids"]),
 +                "gain_seed": [20261122, 0, "local_epoch_within_run"],
 +                "gain_range": [.5, 2.0], "normalized_steady_response_preserved": True})
          (staging / "training.json").write_text(json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2) + "\n")
-@@ -144,2 +190,3 @@
+@@ -144,2 +238,3 @@
      parser.add_argument("--stage-id", default="baseline")
 +    parser.add_argument("--objective", choices=("plain", "common_gain_js030"), default="plain")
      parser.add_argument("--label-provenance", help="Required for B: JSON with status and method; declared approval is not verified here")
-@@ -150,3 +197,3 @@
+@@ -150,3 +245,3 @@
          epochs=args.epochs, learning_rate=args.learning_rate, batch_size=args.batch_size, seed=args.seed,
 -        stage_id=args.stage_id, label_provenance=args.label_provenance)
 +        stage_id=args.stage_id, label_provenance=args.label_provenance, objective=args.objective)
