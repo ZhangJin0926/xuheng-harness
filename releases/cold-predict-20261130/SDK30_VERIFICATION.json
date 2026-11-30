@@ -1,0 +1,66 @@
+{
+  "source_commit": "108e10957d487ef6e54ac936b915bebbf6647879",
+  "image_id": "sha256:501e867120cbfdd44f9d008b7d4da2014105e4652278c82f56b2be8f63cb89f5",
+  "source_zip_sha256": "dc3a978c08598801e28c001b55b3245e91c6a673648279a42c72a53ad8f62df5",
+  "tar_sha256": "36e4ff30e7732c6cbbd2d56e123fb8c16e2a42a0115ee962918a8851c8298338",
+  "scope": "Completed local installed-image official-SDK ABC ten-round replay with evidence recommendation stub and fixed repeated public projections",
+  "real_model_calls": 0,
+  "platform_score": null,
+  "rounds_per_dataset": 10,
+  "same_public_hashes": true,
+  "source_sha256_unchanged": true,
+  "installed_runtime_python_equal_source": true,
+  "arrays": 90,
+  "exact_equal": 31,
+  "max_abs": 1.0231815394945443e-12,
+  "cpu_before": 360.362782,
+  "cpu_after": 313.166116,
+  "cpu_reduction_percent": 13.096986802593836,
+  "wall_before": 411.27528475400004,
+  "wall_after": 365.26187777999996,
+  "wall_reduction_percent": 11.187982521615059,
+  "verification_sha256": "766dd041fdfbed0e3c1c08c48b12658ef3fa8fa648cf7e81d9655ed3455a99b6",
+  "datasets": {
+    "A": {
+      "all_selections_same": true,
+      "all_selected_checkpoint_same": true,
+      "metrics": {
+        "macro_f1": 0.9265704164520537,
+        "accuracy": 0.9718649517684887,
+        "acetaldehyde_correct": 108,
+        "acetaldehyde_support": 109
+      }
+    },
+    "B": {
+      "all_selections_same": true,
+      "all_selected_checkpoint_same": true,
+      "metrics": {
+        "rmse": 602.1923826508298,
+        "mae": 490.29545518475186,
+        "near_failure_support": 284,
+        "near_failure_p90": 534.2899303958732
+      }
+    },
+    "C": {
+      "all_selections_same": true,
+      "all_selected_checkpoint_same": true,
+      "metrics": {
+        "rmse": 47.53692103787597,
+        "mae": 33.24825099632789,
+        "near_failure_support": 3286,
+        "near_failure_p90": 18.24569595400626,
+        "nasa_score": 1815940754.6594956
+      }
+    }
+  },
+  "conditional_score_range_35": [
+    21.771,
+    24.3
+  ],
+  "efficiency_score_assumptions": [
+    3,
+    5
+  ],
+  "assumptions": "Same quality mapping as v11. Efficiency 5 is already included in the upper endpoint. Actual full-run costs and frozen-batch efficiency rank remain to be measured.",
+  "no_data_weights_raw_predictions_or_credentials": true
+}
