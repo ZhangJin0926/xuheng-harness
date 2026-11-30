@@ -1,0 +1,104 @@
+--- a/contest_baselines/A/train.py
++++ b/contest_baselines/A/train.py
+@@ -23,2 +23,4 @@
+     from .paired_policy import choose_candidate
++    from .rbf_reviewer import (KEY as RBF_KEY, fit as fit_rbf, predict as predict_rbf,
++                               score_first_pair, select_threshold)
+ else:
+@@ -26,2 +28,4 @@
+     from paired_policy import choose_candidate
++    from rbf_reviewer import (KEY as RBF_KEY, fit as fit_rbf, predict as predict_rbf,
++                              score_first_pair, select_threshold)
+ 
+@@ -92,2 +96,3 @@
+     reviewer, reviewer_audit = None, None
++    rbf, rbf_audit, rbf_seconds = None, None, 0.
+     if config["profile"] == "A" and resume:
+@@ -102,2 +107,18 @@
+         )
++        if reviewer is not None:
++            started_rbf = time.monotonic()
++            template = Model.load(resume)
++            rbf, rbf_audit = fit_rbf(
++                template, train["x"], train["y"], classes, train["sha256"], fit_reviewer, apply_reviewer,
++                epochs=config["epochs"] if epochs is None else epochs,
++                learning_rate=template.meta["learning_rate"] if learning_rate is None else learning_rate,
++                batch_size=template.meta["batch_size"] if batch_size is None else batch_size,
++                objective=objective, augment=_with_common_sensor_gain if sensor_gain else None,
++            )
++            rbf_seconds = time.monotonic() - started_rbf
++            rbf_audit["fit_wall_seconds"] = rbf_seconds
++            rbf_audit["source_head_payload_sha256"] = (
++                hashlib.sha256(json.dumps(rbf, sort_keys=True, separators=(",", ":"), allow_nan=False)
++                               .encode("utf-8")).hexdigest() if rbf is not None else None
++            )
+     validation = read_dataset(validation_path, config["task"], classes, train["paths"])
+@@ -183,5 +204,67 @@
+                         pair.update(choice="native", reason="reviewed_persistence_mismatch")
++                if rbf_audit is not None:
++                    reviewer_audit["rbf"] = rbf_audit
++                    if use_head and rbf is not None:
++                        # The inherited v7 reviewer must keep priority for its decisions.
++                        original_prediction = prediction_after
++                        # Native scores are retained separately, so compare routing and results to the exact v7 output.
++                        native_meta = persisted.meta.pop(META_KEY)
++                        native_prediction = persisted.predict(validation["x"])
++                        persisted.meta[META_KEY] = native_meta
++                        selected_rbf, additional, selection = select_threshold(
++                            rbf, rbf_audit["source_quantile_risk"], validation["x"], validation["y"],
++                            native_prediction, original_prediction, classes,
++                        )
++                        selected_q = selection["confirmed_quantile"]
++                        allow, comparison = score_first_pair(validation["y"], original_prediction, additional, classes)
++                        if selected_q != 1.:
++                            strict_prediction = predict_rbf(rbf, validation["x"], native_prediction, original_prediction, classes)
++                            _, strict_pair = choose_candidate(
++                                validation["y"], original_prediction, strict_prediction, classes,
++                            )
++                            selection["whole_batch_comparison"] = {"proposed": comparison, "q1_control": strict_pair}
++                            if not allow or (comparison["reviewed"]["macro_f1_fixed_six"]
++                                             < strict_pair["reviewed"]["macro_f1_fixed_six"]):
++                                selected_q, selected_rbf, additional = 1., rbf, strict_prediction
++                                allow, comparison = choose_candidate(
++                                    validation["y"], original_prediction, additional, classes,
++                                )
++                        selection["deployed_if_persisted_quantile"] = selected_q
++                        rbf_audit["quantile_selection"] = selection
++                        rbf_audit["selected_quantile_source_risk"] = rbf_audit["source_quantile_risk"][str(selected_q)]
++                        routes = comparison.get("six_class_routes") or {}
++                        false = sum(v["changed_from_ethanol_to_acetaldehyde"] for key, v in routes.items()
++                                    if key != "Acetaldehyde")
++                        rbf_audit["validation_pair_against_v7"] = comparison
++                        rbf_audit["new_validation_negative_changes"] = false
++                        if allow and (selected_q != 1. or not false):
++                            total_pass, total = score_first_pair(
++                                validation["y"], native_prediction, additional, classes,
++                            )
++                            if total_pass:
++                                next_path = staging / "rbf.npz"
++                                persisted.meta[META_KEY] = {**reviewer, RBF_KEY: selected_rbf}
++                                persisted.save(next_path)
++                                if next_path.stat().st_size <= 16 * 1024 * 1024:
++                                    reread = Model.load(next_path)
++                                    if np.array_equal(reread.predict(validation["x"]), additional):
++                                        os.replace(next_path, checkpoint)
++                                        persisted, prediction_after = reread, additional
++                                        total["native_persisted_checkpoint_sha256"] = pair[
++                                            "native_persisted_checkpoint_sha256"]
++                                        reviewer_audit["v7_validation_pair"] = pair
++                                        pair = total
++                                        rbf_audit.update(enabled=True, decision="paired_six_class_improvement",
++                                                         active_quantile=selected_q)
++                                if not rbf_audit["enabled"]:
++                                    next_path.unlink()
++                                    persisted = Model.load(checkpoint)
++                                    rbf_audit["decision"] = "rbf_persistence_or_size_rejected"
++                        rbf_audit.setdefault("decision", "no_safe_strict_gain_over_v7")
++                    else:
++                        rbf_audit["decision"] = ("original_v7_reviewer_not_selected" if not use_head
++                                                 else "retain_v7_without_source_accepted_rbf")
+                 reviewer_audit["enabled"] = use_head
+                 reviewer_audit["validation_pair"] = pair
+-                duration += reviewer_audit["fit_wall_seconds"]
++                duration += reviewer_audit["fit_wall_seconds"] + rbf_seconds
+             records[-1]["validation"] = metrics(persisted, validation, predicted=prediction_after)

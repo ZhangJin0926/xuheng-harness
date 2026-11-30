@@ -1,0 +1,19 @@
+--- a/contest_baselines/B/model.py
++++ b/contest_baselines/B/model.py
+@@ -18,4 +18,6 @@
+     from .bounded_forest import validate_bounded_forest, forest_prediction
++    from .geometric_pair import KEY as PAIR_KEY, validate as validate_pair, predict_pair
+ except ImportError:
+     from bounded_forest import validate_bounded_forest, forest_prediction
++    from geometric_pair import KEY as PAIR_KEY, validate as validate_pair, predict_pair
+ 
+@@ -93,2 +95,3 @@
+         validate_bounded_forest(self)
++        self._geometric_pair = validate_pair(self) if PAIR_KEY in m else None
+ 
+@@ -179,3 +182,4 @@
+         base = np.maximum(0, logits[:, 0] * self.meta["target_scale"] + self.meta["target_mean"])
+-        return forest_prediction(self, x, base)
++        stock = forest_prediction(self, x, base)
++        return predict_pair(self, x, stock) if PAIR_KEY in self.meta else stock
+ 

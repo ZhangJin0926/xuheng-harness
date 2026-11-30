@@ -1,0 +1,14 @@
+--- a/contest_baselines/B/train.py
++++ b/contest_baselines/B/train.py
+@@ -20,4 +20,6 @@
+     from .bounded_forest import KEY as FOREST_KEY, fit_bounded_forest
++    from .geometric_pair import KEY as PAIR_KEY
+ except ImportError:
+     from bounded_forest import KEY as FOREST_KEY, fit_bounded_forest
++    from geometric_pair import KEY as PAIR_KEY
+ 
+@@ -106,2 +108,4 @@
+     validation_before = metrics(model, validation, predicted=prediction_before)
++    # Evaluate the actual saved parent first, then continue its inherited stock MLP/Adam.
++    model.meta.pop(PAIR_KEY, None)
+     inherited_forest = FOREST_KEY in model.meta
