@@ -1,0 +1,8 @@
+FROM xuheng-harness:b-bounded-c-native-research-20261128
+LABEL org.opencontainers.image.version="a-paired-b-bounded-c-native-research-20261128"
+COPY contest_baselines/A/model.py /app/contest_baselines/A/model.py
+COPY contest_baselines/A/a_reviewer.py /app/contest_baselines/A/a_reviewer.py
+COPY contest_baselines/A/a_reviewer_core.py /app/contest_baselines/A/a_reviewer_core.py
+COPY contest_baselines/A/paired_policy.py /app/contest_baselines/A/paired_policy.py
+COPY contest_baselines/A/train.py /app/contest_baselines/A/train.py
+COPY contest_submission.py /app/contest_submission.py

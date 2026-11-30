@@ -1,0 +1,9 @@
+FROM xuheng-harness:ab-validation-reuse-20261128
+
+LABEL org.opencontainers.image.version="b-bounded-research-20261128"
+
+COPY contest_submission.py /app/contest_submission.py
+COPY contest_baselines/B/model.py /app/contest_baselines/B/model.py
+COPY contest_baselines/B/train.py /app/contest_baselines/B/train.py
+COPY contest_baselines/B/bounded_forest.py /app/contest_baselines/B/bounded_forest.py
+COPY src/evo_engine/contest_model.py /app/src/evo_engine/contest_model.py

@@ -1,0 +1,21 @@
+{
+  "base_image_tag": "xuheng-harness:b-single-tree-native-transport-20261128",
+  "base_image_id": "sha256:13a0135ae9951b701e589658046486f0e554d56b6eee4549ad47ee821447c659",
+  "base_archive_sha256": "7cf9dc37397f012aa93c673be8c0a5b017e855e2213ab2e6c576a7675d7988c6",
+  "resulting_image_id": "sha256:0a2d4be89e399c81b82382a6db7f1a14ba288da9c45cf956ad2f037be7467e34",
+  "file_sha256": {
+    "overlay/contest_baselines/A/a_reviewer.py": "512901e28f9c05c078d0f4ad52b09ea2ad0c863e0d1cefb719ad432fd2d46d04",
+    "overlay/contest_baselines/A/rbf_reviewer.py": "e1316119368914d61d1dc5e8697a7366ce5a27bb1e1d113960f616fd50ff5a60",
+    "overlay/contest_baselines/A/train.py": "b354ddabbbc6c40b79e5b492eff719f7b664e71878058496f9f33855aa1d70fa",
+    "overlay/contest_baselines/B/geometric_pair.py": "bbe10db5cae04d51c13fd3ec46707dabded60d5cd2d8738da10c44f0af6e4cb5",
+    "overlay/contest_baselines/B/geometry.py": "b0116c0f95064cc178a8f3c1ea106f32bdca65ec4e44d144ae2c57e816253dc4",
+    "overlay/contest_baselines/B/model.py": "fc64f6fd2bc7e96e37003f906b0723a3f00a1e941d1fb578ade2868d9f835b7a",
+    "overlay/contest_baselines/B/train.py": "2eab71d3589df0dc6df5e38aab357b2b36e0dcba918070363935e22a70eb292a",
+    "overlay/contest_submission.py": "9efb8874c3afe1f1dbe0c146487b70a5a886ecd212a0e6f4fded7e2fd17800c6",
+    "overlay/src/evo_engine/review_protocol.py": "82484061cdebfd51ed6887dec8696afd5f8cb00e99f8db181881e2d5dba7f9a6",
+    "Dockerfile": "6aa7065e96448a7ef1d9da89d95420c70fc8b8fc04af60b7caef1822c71ffa61",
+    ".dockerignore": "6aca928c3e07be981afee9fb36e5c136a1d2b27a5093806961238e06f75400f9",
+    "方案.md": "1d81eae0804533d5ec425a06e35be3d39f88c0b16fa37bc2f7d5f4a21c4c69be"
+  },
+  "data_weights_credentials_present": false
+}

@@ -1,0 +1,6 @@
+**
+!Dockerfile.cold-overlay
+!cold_submission.py
+!cold_prediction/
+!cold_prediction/**/
+!cold_prediction/**/*.py

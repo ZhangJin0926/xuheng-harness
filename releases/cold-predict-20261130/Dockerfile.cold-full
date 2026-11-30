@@ -1,0 +1,29 @@
+ARG KERNEL_BUILDER=xuheng-harness:c-kernel-builder-local-20261128
+FROM ${KERNEL_BUILDER} AS kernel
+WORKDIR /src
+COPY contest_baselines/C/tree_predict.c /src/tree_predict.c
+RUN gcc -std=c11 -O2 -fPIC -fno-fast-math -ffp-contract=off -shared tree_predict.c -o forest.so
+
+FROM python:3.12-slim-bookworm
+WORKDIR /app
+COPY requirements-contest.txt /opt/requirements-contest.txt
+COPY vendor/contest-harness-sdk-1.0.4/pyproject.toml vendor/contest-harness-sdk-1.0.4/README.md /opt/contest-harness/
+COPY vendor/contest-harness-sdk-1.0.4/contest_harness/ /opt/contest-harness/contest_harness/
+RUN python3 -m pip install --no-cache-dir --only-binary=:all: -r /opt/requirements-contest.txt \
+    && python3 -m pip install --no-cache-dir --no-deps /opt/contest-harness \
+    && python3 -m pip install --no-cache-dir swanlab==0.10.5 \
+    && install -d -o 65534 -g 65534 /workspace
+COPY vendor/contest-harness-sdk-1.0.4/template/harness.py /app/harness.py
+COPY contest_submission.py /app/contest_submission.py
+COPY contest_baselines/ /app/contest_baselines/
+COPY src/evo_engine/ /app/src/evo_engine/
+COPY --from=kernel /src/forest.so /app/contest_baselines/C/forest.so
+ENV PYTHONPATH=/app/src:/app PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 HOME=/workspace
+LABEL org.opencontainers.image.version="abc-a-rbf-b-geometric-c-full-rebuild-20261130"
+COPY cold_submission.py /app/cold_submission.py
+COPY cold_prediction/ /app/cold_prediction/
+ENV CONTEST_SUBMISSION=cold_submission
+
+USER 65534:65534
+ENTRYPOINT ["python3", "/app/harness.py"]
+CMD ["describe"]

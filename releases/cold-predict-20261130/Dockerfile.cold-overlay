@@ -1,0 +1,4 @@
+FROM xuheng-harness:abc-a-rbf-b-geometric-c-v7-20261130
+COPY cold_submission.py /app/cold_submission.py
+COPY cold_prediction/ /app/cold_prediction/
+ENV CONTEST_SUBMISSION=cold_submission

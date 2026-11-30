@@ -1,0 +1,9 @@
+__pycache__
+**/__pycache__
+*.npz
+**/*.npz
+*.jsonl
+**/*.jsonl
+*.tar
+*.zip
+*.log

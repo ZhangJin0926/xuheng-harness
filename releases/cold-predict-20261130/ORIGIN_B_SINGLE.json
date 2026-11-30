@@ -1,0 +1,30 @@
+{
+  "kind": "B_single_tree_traversal_engineering_research_only",
+  "source_parent_commit": "3364927c2206e4e04e189d8164c0a73d5206550a",
+  "new_remote_commit": null,
+  "parent_archive_sha256": "abbcdbc67b7a339c245d39d0d17da83f2b82c37378563be43d127a7ec8dedbf6",
+  "parent_original_manifest_sha256": "26cc44113acd324fc04740e98fabd819e6a2288a8f81baa64ad416755c74afd7",
+  "base_image_id": "sha256:23bf6446348c19d9f387a89604dee2791f2c463ee3b6a07f06e9b1592ceb7db2",
+  "tested_image_id": "sha256:13a0135ae9951b701e589658046486f0e554d56b6eee4549ad47ee821447c659",
+  "tested_overlay_entry": "Dockerfile.b-single-native",
+  "runtime_modified": {
+    "contest_baselines/B/bounded_forest.py": {
+      "original_sha256": "2f6a9da9236c64bab236f5fdc4e5fbe6c63dc0d0f563bf336614ba9d15644504",
+      "current_sha256": "6666ca2f00424f8cb083659b47849e032b835d8e06edd44b4b01576207f153ff"
+    }
+  },
+  "runtime_added": {
+    "contest_baselines/B/native_single.py": "6b41def0a3557f66a3527de40fd8ac9a76b3c50435217c4a80bf955b713f1de1"
+  },
+  "kernel_source_sha256": "fe69d33e94356378a8289ca38ba8f0572abf3864ffe90d7a5648b90c7c08bc17",
+  "kernel_binary_inherited_sha256": "8b927b767bc3cab5e5a8bd7947577c404d36b68bb9df508ce17e7397f2a2ba30",
+  "final_six_pair_measurement_sha256": "80803cdfadcc69b63a69ec297c158b4c41d370ea2d3815cf5752b91f2c6ad529",
+  "final_installed_B10_comparison_sha256": "66918b89fec9b4580aa6876add4f70613cac9f47e845af384cb9c0b40b815517",
+  "installed_B_rounds": 10,
+  "new_installed_A_rounds": 0,
+  "new_installed_C_rounds": 0,
+  "complete_ABC30_newly_run": false,
+  "real_platform_or_model_calls": 0,
+  "formal_resource_gain_and_score_unknown": true,
+  "full_rebuild_recipe_newly_executed": false
+}
