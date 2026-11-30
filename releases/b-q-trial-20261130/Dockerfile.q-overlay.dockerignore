@@ -1,0 +1,6 @@
+**
+!Dockerfile.q-overlay
+!overlay/
+!overlay/contest_baselines/
+!overlay/contest_baselines/B/
+!overlay/contest_baselines/B/geometric_pair.py

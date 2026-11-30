@@ -1,0 +1,13 @@
+{
+  "schema": "xuheng-q-trial-overlay-v1",
+  "parent_source_commit": "55e1b0eee88ad9276880c5eaeb289135b6420657",
+  "parent_source_zip_sha256": "6cc3fbc0824cfa312556f0cb9ed5eeae95f9bb20adf99a0c4dc6a881df19f51f",
+  "base_image_id": "sha256:0a2d4be89e399c81b82382a6db7f1a14ba288da9c45cf956ad2f037be7467e34",
+  "resulting_image_id": "sha256:ce2d94e800949bcbc55dedd89694c95190b23afea752813314b808fd908ef26a",
+  "file_sha256": {
+    "overlay/contest_baselines/B/geometric_pair.py": "82a934b5277ed7df64cde13e6bd8eaeba7e9756551750df7484c05f4af1ae5e7"
+  },
+  "full_build": "Dockerfile.final-full",
+  "overlay_build": "Dockerfile.q-overlay",
+  "data_weights_credentials_present": false
+}

@@ -1,0 +1,3 @@
+FROM xuheng-harness:a-paired-b-bounded-c-native-research-20261128
+COPY contest_baselines/B/bounded_forest.py contest_baselines/B/native_single.py /app/contest_baselines/B/
+LABEL org.opencontainers.image.version="b-single-tree-native-transport-20261128"

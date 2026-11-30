@@ -1,0 +1,6 @@
+**
+!Dockerfile.b-single-native
+!contest_baselines/
+!contest_baselines/B/
+!contest_baselines/B/bounded_forest.py
+!contest_baselines/B/native_single.py

@@ -1,0 +1,2 @@
+FROM xuheng-harness:abc-a-rbf-b-geometric-c-v7-20261130
+COPY overlay/contest_baselines/B/geometric_pair.py /app/contest_baselines/B/geometric_pair.py

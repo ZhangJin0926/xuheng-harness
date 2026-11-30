@@ -1,0 +1,11 @@
+**
+!Dockerfile.r76-overlay
+!contest_submission.py
+!contest_baselines/
+!contest_baselines/A/
+!contest_baselines/A/train.py
+!contest_baselines/B/
+!contest_baselines/B/train.py
+!src/
+!src/evo_engine/
+!src/evo_engine/contest_model.py

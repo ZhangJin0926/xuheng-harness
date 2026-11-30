@@ -1,0 +1,8 @@
+FROM xuheng-harness:runtime-r76-20261127
+
+LABEL org.opencontainers.image.version="ab-validation-reuse-20261128"
+
+COPY contest_submission.py /app/contest_submission.py
+COPY contest_baselines/A/train.py /app/contest_baselines/A/train.py
+COPY contest_baselines/B/train.py /app/contest_baselines/B/train.py
+COPY src/evo_engine/contest_model.py /app/src/evo_engine/contest_model.py
