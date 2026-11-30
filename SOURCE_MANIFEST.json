@@ -72,8 +72,8 @@
       "sha256": "3363d6112a78e5b4de3508da13e543708fc6a9019c65f3c8bcecb5178a321d7a"
     },
     "contest_baselines/A/a_reviewer.py": {
-      "bytes": 6685,
-      "sha256": "d7ec75507e820a33811ede2ef921c1a62fc99cb4eb9d5dac918bf863902c16d3"
+      "bytes": 9347,
+      "sha256": "5194451a6f2fa61d4af5c31323ba27aae53a3d4c9eadcaa4d45b0d242e4628cd"
     },
     "contest_baselines/A/a_reviewer_core.py": {
       "bytes": 11049,
@@ -528,7 +528,7 @@
       "sha256": "6ef17e7dfd73558daf8464f7be8b1e963ccf103c76638c623911ec5c334c93f5"
     }
   },
-  "overlay_manifest_sha256": "0796cdefdc81fa5385ef6d1e09d2e8ef9d156a833e9580c7291a0b2bafc7605d",
+  "overlay_manifest_sha256": "0edc7ad0d18d4725b2aa3267b99f1473541c9d5de8cad465b34bdb0ca5581288",
   "overlay_runtime_members": {
     "Dockerfile.a-paired-combined": {
       "base_sha256": null,
@@ -536,7 +536,7 @@
     },
     "contest_baselines/A/a_reviewer.py": {
       "base_sha256": null,
-      "sha256": "d7ec75507e820a33811ede2ef921c1a62fc99cb4eb9d5dac918bf863902c16d3"
+      "sha256": "5194451a6f2fa61d4af5c31323ba27aae53a3d4c9eadcaa4d45b0d242e4628cd"
     },
     "contest_baselines/A/a_reviewer_core.py": {
       "base_sha256": null,
